@@ -15,6 +15,8 @@ dependencies:
   tflite_flutter: ^0.10.4
   lottie: ^2.3.0
   cupertino_icons: ^1.0.8
+  http: ^1.2.0
+  google_sign_in: ^6.1.0
 
 dev_dependencies:
   flutter_test:
