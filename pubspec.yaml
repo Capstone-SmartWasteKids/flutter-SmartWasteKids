@@ -1,0 +1,32 @@
+name: smartwaste_kids
+description: "A new Flutter project."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sqflite: ^2.2.8+4
+  path_provider: ^2.0.15
+  image_picker: ^0.8.7+5
+  tflite_flutter: ^0.10.4
+  lottie: ^2.3.0
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/animations/ecology.json
+    - assets/animations/RatingStar C.json
+    - assets/animations/Scan Matrix.json
+    - assets/animations/Success.json
+    - assets/images/image.png
+    - assets/animations/character.json

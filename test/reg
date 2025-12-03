@@ -1,0 +1,357 @@
+import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'login.dart';
+
+class RegisterPage extends StatefulWidget {
+  const RegisterPage({super.key});
+
+  @override
+  State<RegisterPage> createState() => _RegisterPageState();
+}
+
+class _RegisterPageState extends State<RegisterPage> {
+  // Controller untuk inputan
+  final _namaController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  bool _isLoading = false;
+
+  // Fungsi register dengan koneksi ke backend
+  Future<void> _handleRegister() async {
+    final namaLengkap = _namaController.text.trim();
+    final email = _emailController.text.trim();
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text.trim();
+
+    // Validasi sederhana
+    if (namaLengkap.isEmpty ||
+        email.isEmpty ||
+        username.isEmpty ||
+        password.isEmpty) {
+      _showSnackBar('Semua field harus diisi', Colors.red);
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+    //127.0.0.1:5000
+    try {
+      // Ubah IP sesuai dengan server kamu
+      final url = Uri.parse('http://192.168.17.49:5000/register');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'nama_lengkap': namaLengkap,
+          'email': email,
+          'username': username,
+          'password': password,
+        }),
+      );
+
+      if (response.statusCode == 201) {
+        _showSnackBar('Pendaftaran berhasil!', Colors.green);
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const LoginPage()),
+          );
+        }
+      } else {
+        final responseData = jsonDecode(response.body);
+        _showSnackBar(
+          responseData['message'] ?? 'Pendaftaran gagal',
+          Colors.red,
+        );
+      }
+    } catch (e) {
+      _showSnackBar('Gagal terhubung ke server: $e', Colors.red);
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _showSnackBar(String message, Color color) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: color));
+  }
+
+  @override
+  void dispose() {
+    _namaController.dispose();
+    _emailController.dispose();
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.lightBlue[50],
+      body: Container(
+        constraints: const BoxConstraints.expand(),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.fromARGB(255, 255, 255, 255),
+              Color.fromARGB(255, 255, 255, 255),
+            ],
+          ),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20.0),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.of(context).size.height - 40,
+            ),
+            child: IntrinsicHeight(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // === Animasi Lottie ===
+                  Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: 200,
+                        height: 200,
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.05),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      Lottie.asset(
+                        'assets/animations/ecology.json',
+                        height: 180,
+                        repeat: true,
+                      ),
+                      Positioned(
+                        top: 10,
+                        right: 20,
+                        child: Icon(Icons.star, color: Colors.yellow, size: 30),
+                      ),
+                      Positioned(
+                        bottom: 15,
+                        left: 15,
+                        child: Icon(Icons.star, color: Colors.yellow, size: 25),
+                      ),
+                      Positioned(
+                        top: 30,
+                        left: 25,
+                        child: Icon(Icons.star, color: Colors.yellow, size: 20),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  Text(
+                    "Daftar SmartWasteKids",
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.green,
+                      shadows: [
+                        Shadow(
+                          color: Colors.green.withOpacity(0.3),
+                          offset: const Offset(2, 2),
+                          blurRadius: 4,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 40),
+
+                  // === Input Nama Lengkap ===
+                  _buildInputField(
+                    controller: _namaController,
+                    label: "Nama Lengkap",
+                    icon: Icons.person,
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // === Input Email ===
+                  _buildInputField(
+                    controller: _emailController,
+                    label: "Email",
+                    icon: Icons.email,
+                    keyboardType: TextInputType.emailAddress,
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // === Input Username ===
+                  _buildInputField(
+                    controller: _usernameController,
+                    label: "Username",
+                    icon: Icons.account_circle,
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // === Input Password ===
+                  _buildInputField(
+                    controller: _passwordController,
+                    label: "Password",
+                    icon: Icons.lock,
+                    obscureText: true,
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // === Tombol Register ===
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.green.withOpacity(0.3),
+                          spreadRadius: 1,
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _handleRegister,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 25,
+                              height: 25,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 3,
+                              ),
+                            )
+                          : const Text(
+                              "Register",
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // === Tombol ke Login ===
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "Sudah punya akun?",
+                        style: TextStyle(color: Colors.grey[700], fontSize: 16),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const LoginPage(),
+                            ),
+                          );
+                        },
+                        child: Text(
+                          "Login",
+                          style: TextStyle(
+                            color: Colors.green[700],
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const Spacer(),
+
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 30),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: const [
+                        Icon(Icons.eco, color: Colors.green, size: 24),
+                        SizedBox(width: 8),
+                        Icon(Icons.eco, color: Colors.green, size: 24),
+                        SizedBox(width: 8),
+                        Icon(Icons.eco, color: Colors.green, size: 24),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Widget helper untuk input dengan gaya sama
+  Widget _buildInputField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    bool obscureText = false,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.8),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: Colors.green.withOpacity(0.3)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.withOpacity(0.1),
+            spreadRadius: 1,
+            blurRadius: 5,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: TextField(
+        controller: controller,
+        obscureText: obscureText,
+        keyboardType: keyboardType,
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(color: Colors.green[700]),
+          border: InputBorder.none,
+          prefixIcon: Padding(
+            padding: const EdgeInsets.only(left: 15, right: 10),
+            child: Icon(icon, color: Colors.green[600]),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 20,
+            horizontal: 20,
+          ),
+        ),
+      ),
+    );
+  }
+}
