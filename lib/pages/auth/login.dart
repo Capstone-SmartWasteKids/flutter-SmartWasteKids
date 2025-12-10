@@ -1,9 +1,11 @@
-import 'dart:convert'; // Untuk jsonEncode dan jsonDecode
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
-import 'package:http/http.dart' as http; // Jangan lupa import http
+import 'package:http/http.dart' as http;
+import 'package:google_sign_in/google_sign_in.dart';
 import '../home/homepage.dart';
 import 'register.dart';
+import 'forgot_password_pages.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -13,17 +15,23 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  // 1. Controller untuk menangkap input
-  // Sesuai backend, kita pakai username, bukan email
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-
-  // 2. Status loading
   bool _isLoading = false;
 
-  // 3. Fungsi Login ke API Flask
+  // 1. Inisialisasi Google Sign In (KHUSUS WEB: WAJIB ADA clientId)
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    // GANTI STRING DI BAWAH INI DENGAN CLIENT ID DARI GOOGLE CLOUD CONSOLE
+    clientId:
+        '775555245380-jmplaqurqk3dc7jaukpudpup38ifh2v4.apps.googleusercontent.com',
+    scopes: ['email', 'https://www.googleapis.com/auth/userinfo.profile'],
+  );
+
+  // URL Backend (Untuk Web di Chrome, gunakan localhost atau 127.0.0.1)
+  String baseUrl = 'http://127.0.0.1:5001';
+
+  // --- FUNGSI 1: LOGIN BIASA (USERNAME & PASSWORD) ---
   Future<void> _loginUser() async {
-    // Validasi input kosong
     if (_usernameController.text.isEmpty || _passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -34,71 +42,93 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
-    setState(() {
-      _isLoading = true; // Mulai loading
-    });
-
-    // IP Address Backend (Sesuaikan dengan IP komputer/VM kamu)
-    String url = 'http://127.0.0.1:5000/login';
+    setState(() => _isLoading = true);
 
     try {
       final response = await http.post(
-        Uri.parse(url),
+        Uri.parse('$baseUrl/login'),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
-          "username": _usernameController.text, // Backend minta 'username'
+          "username": _usernameController.text,
           "password": _passwordController.text,
         }),
       );
 
-      // Parsing respon dari server
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        // SUKSES LOGIN
-        if (!mounted) return;
-
-        // Tampilkan pesan sukses
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              "Login Berhasil! Selamat datang, ${data['nama_lengkap']}",
-            ),
-            backgroundColor: Colors.green,
-          ),
-        );
-
-        // Pindah ke Homepage
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const Homepage()),
-        );
+        _onLoginSuccess(data['nama_lengkap']);
       } else {
-        // GAGAL (Password/Username salah)
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(data['message'] ?? "Login Gagal"),
-            backgroundColor: Colors.red,
-          ),
-        );
+        _showError(data['message'] ?? "Login Gagal");
       }
     } catch (e) {
-      // ERROR KONEKSI
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Gagal terhubung ke server: $e"),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showError("Gagal terhubung ke server: $e");
     } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false; // Stop loading
-        });
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  // --- FUNGSI 2: LOGIN DENGAN GOOGLE (WEB FIXED) ---
+  Future<void> _handleGoogleLogin() async {
+    try {
+      // A. Trigger Popup Google (Akan muncul jendela baru di Chrome)
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+
+      // Jika user menutup popup tanpa login
+      if (googleUser == null) return;
+
+      setState(() => _isLoading = true);
+
+      // B. Kirim data Google ke Backend Flask
+      final response = await http.post(
+        Uri.parse('$baseUrl/google-login'),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "email": googleUser.email,
+          "google_id": googleUser.id,
+          "nama_lengkap": googleUser.displayName ?? "User Google",
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+
+      // C. Cek Respon Backend
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        String namaUser = data['data']['nama_lengkap'];
+        _onLoginSuccess(namaUser);
+      } else {
+        _showError(data['message'] ?? "Google Login Gagal di Server");
+        _googleSignIn.disconnect();
+      }
+    } catch (error) {
+      print("Error Detail: $error"); // Untuk debug di Console browser (F12)
+      _showError("Error Google Sign-In: $error");
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  // Helper: Jika Login Sukses
+  void _onLoginSuccess(String nama) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("Login Berhasil! Selamat datang, $nama"),
+        backgroundColor: Colors.green,
+      ),
+    );
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const Homepage()),
+    );
+  }
+
+  // Helper: Tampilkan Error
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
   }
 
   @override
@@ -111,19 +141,9 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 255, 255),
+      backgroundColor: Colors.white,
       body: Container(
         constraints: const BoxConstraints.expand(),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color.fromARGB(255, 255, 255, 255),
-              Color.fromARGB(255, 255, 255, 255),
-            ],
-          ),
-        ),
         child: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(20.0),
@@ -143,12 +163,7 @@ class _LoginPageState extends State<LoginPage> {
                           width: 200,
                           height: 200,
                           decoration: BoxDecoration(
-                            color: const Color.fromARGB(
-                              255,
-                              255,
-                              255,
-                              255,
-                            ).withOpacity(0.1),
+                            color: Colors.white.withOpacity(0.1),
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -157,7 +172,6 @@ class _LoginPageState extends State<LoginPage> {
                           height: 180,
                           repeat: true,
                         ),
-                        // Dekorasi Bintang
                         const Positioned(
                           top: 10,
                           right: 20,
@@ -176,56 +190,35 @@ class _LoginPageState extends State<LoginPage> {
                             size: 25,
                           ),
                         ),
-                        const Positioned(
-                          top: 30,
-                          left: 25,
-                          child: Icon(
-                            Icons.star,
-                            color: Colors.yellow,
-                            size: 20,
-                          ),
-                        ),
                       ],
                     ),
-
                     const SizedBox(height: 30),
-
-                    // --- JUDUL ---
-                    Text(
+                    const Text(
                       "SmartWasteKids",
                       style: TextStyle(
                         fontSize: 36,
                         fontWeight: FontWeight.bold,
                         color: Colors.green,
-                        shadows: [
-                          Shadow(
-                            color: Colors.green.withOpacity(0.3),
-                            offset: const Offset(2, 2),
-                            blurRadius: 4,
-                          ),
-                        ],
                       ),
                     ),
-
                     const SizedBox(height: 50),
 
-                    // --- INPUT USERNAME (Diganti dari Email agar sesuai Backend) ---
+                    // --- INPUT USERNAME ---
                     _buildInputContainer(
                       child: TextField(
-                        controller: _usernameController, // Pasang Controller
+                        controller: _usernameController,
                         decoration: _buildInputDecoration(
                           "Username",
                           Icons.person,
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 20),
 
                     // --- INPUT PASSWORD ---
                     _buildInputContainer(
                       child: TextField(
-                        controller: _passwordController, // Pasang Controller
+                        controller: _passwordController,
                         obscureText: true,
                         decoration: _buildInputDecoration(
                           "Password",
@@ -233,8 +226,32 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 30),
+
+                    // --- TAMBAHAN: TOMBOL LUPA PASSWORD ---
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () {
+                          // Navigasi ke Halaman Reset Password Tahap 1
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const RequestOtpPage(),
+                            ),
+                          );
+                        },
+                        child: Text(
+                          "Lupa Password?",
+                          style: TextStyle(
+                            color: Colors.green[700],
+                            fontWeight: FontWeight.bold,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
 
                     // --- TOMBOL LOGIN ---
                     Container(
@@ -244,23 +261,19 @@ class _LoginPageState extends State<LoginPage> {
                         boxShadow: [
                           BoxShadow(
                             color: Colors.green.withOpacity(0.3),
-                            spreadRadius: 1,
                             blurRadius: 8,
                             offset: const Offset(0, 4),
                           ),
                         ],
                       ),
                       child: ElevatedButton(
-                        onPressed: _isLoading
-                            ? null
-                            : _loginUser, // Panggil fungsi API
+                        onPressed: _isLoading ? null : _loginUser,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.green,
                           padding: const EdgeInsets.symmetric(vertical: 20),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(30),
                           ),
-                          elevation: 0,
                         ),
                         child: _isLoading
                             ? const CircularProgressIndicator(
@@ -276,17 +289,13 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                       ),
                     ),
-
                     const SizedBox(height: 20),
 
                     // --- DIVIDER ATAU ---
                     Row(
                       children: [
                         Expanded(
-                          child: Divider(
-                            color: Colors.green.withOpacity(0.5),
-                            thickness: 1,
-                          ),
+                          child: Divider(color: Colors.green.withOpacity(0.5)),
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -299,17 +308,13 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                         Expanded(
-                          child: Divider(
-                            color: Colors.green.withOpacity(0.5),
-                            thickness: 1,
-                          ),
+                          child: Divider(color: Colors.green.withOpacity(0.5)),
                         ),
                       ],
                     ),
-
                     const SizedBox(height: 20),
 
-                    // --- TOMBOL GOOGLE (UI ONLY) ---
+                    // --- TOMBOL GOOGLE LOGIN ---
                     Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
@@ -319,17 +324,13 @@ class _LoginPageState extends State<LoginPage> {
                         boxShadow: [
                           BoxShadow(
                             color: Colors.grey.withOpacity(0.2),
-                            spreadRadius: 1,
                             blurRadius: 8,
                             offset: const Offset(0, 4),
                           ),
                         ],
                       ),
                       child: ElevatedButton(
-                        onPressed: () {
-                          // TODO: Masukkan logika Google Sign-In di sini
-                          print("Login Google diklik");
-                        },
+                        onPressed: _isLoading ? null : _handleGoogleLogin,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: Colors.grey[800],
@@ -341,15 +342,14 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            // Icon Google (Fallback ke Icon font jika gambar gagal)
-                            const Icon(
+                          children: const [
+                            Icon(
                               Icons.g_mobiledata,
                               color: Colors.blue,
                               size: 30,
                             ),
-                            const SizedBox(width: 12),
-                            const Text(
+                            SizedBox(width: 12),
+                            Text(
                               "Masuk dengan Google",
                               style: TextStyle(
                                 fontSize: 16,
@@ -384,9 +384,6 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                             );
                           },
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                          ),
                           child: Text(
                             "Register",
                             style: TextStyle(
@@ -398,10 +395,9 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ],
                     ),
-
                     const Spacer(),
 
-                    // --- FOOTER ECO ICON ---
+                    // Footer Icon
                     const Padding(
                       padding: EdgeInsets.only(bottom: 30),
                       child: Row(
@@ -424,10 +420,6 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
   }
-
-  // ==========================================
-  // WIDGET HELPER (Sama seperti Register)
-  // ==========================================
 
   Widget _buildInputContainer({required Widget child}) {
     return Container(
