@@ -18,7 +18,7 @@ class ARModePage extends StatelessWidget {
             color: Colors.black12,
             child: Center(
               child: Lottie.asset(
-                'assets/animations/Scan Matrix.json', // animasi deteksi AR
+                'assets/animations/Scanning.json', // animasi deteksi AR
                 width: 250,
                 height: 250,
                 repeat: true,

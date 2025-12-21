@@ -33,11 +33,10 @@ class _LoginPageState extends State<LoginPage> {
   // --- FUNGSI 1: LOGIN BIASA (USERNAME & PASSWORD) ---
   Future<void> _loginUser() async {
     if (_usernameController.text.isEmpty || _passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Username dan Password harus diisi!"),
-          backgroundColor: Colors.orange,
-        ),
+      _showTopNotification(
+        title: "Oops!",
+        message: "Username dan Password harus diisi!",
+        type: NotificationType.warning,
       );
       return;
     }
@@ -59,10 +58,19 @@ class _LoginPageState extends State<LoginPage> {
       if (response.statusCode == 200) {
         _onLoginSuccess(data['nama_lengkap']);
       } else {
-        _showError(data['message'] ?? "Login Gagal");
+        _showTopNotification(
+          title: "Login Gagal",
+          message:
+              data['message'] ?? "Periksa kembali username dan password Anda",
+          type: NotificationType.error,
+        );
       }
     } catch (e) {
-      _showError("Gagal terhubung ke server: $e");
+      _showTopNotification(
+        title: "Koneksi Error",
+        message: "Gagal terhubung ke server: $e",
+        type: NotificationType.error,
+      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -97,38 +105,94 @@ class _LoginPageState extends State<LoginPage> {
         String namaUser = data['data']['nama_lengkap'];
         _onLoginSuccess(namaUser);
       } else {
-        _showError(data['message'] ?? "Google Login Gagal di Server");
+        _showTopNotification(
+          title: "Google Login Gagal",
+          message:
+              data['message'] ?? "Terjadi kesalahan saat login dengan Google",
+          type: NotificationType.error,
+        );
         _googleSignIn.disconnect();
       }
     } catch (error) {
       print("Error Detail: $error"); // Untuk debug di Console browser (F12)
-      _showError("Error Google Sign-In: $error");
+      _showTopNotification(
+        title: "Error Google Sign-In",
+        message: "Error Google Sign-In: $error",
+        type: NotificationType.error,
+      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  // Helper: Jika Login Sukses
+  // Helper: Jika Login Sukses dengan Animasi Lottie
   void _onLoginSuccess(String nama) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text("Login Berhasil! Selamat datang, $nama"),
-        backgroundColor: Colors.green,
-      ),
-    );
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const Homepage()),
-    );
+
+    // Tampilkan notifikasi sukses dengan animasi Lottie di atas
+    _showTopSuccessNotification(nama);
+
+    // Delay sebelum navigasi agar user bisa melihat animasi
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const Homepage()),
+        );
+      }
+    });
   }
 
-  // Helper: Tampilkan Error
-  void _showError(String message) {
+  // Helper: Tampilkan Notifikasi Kustom di Atas
+  void _showTopNotification({
+    required String title,
+    required String message,
+    required NotificationType type,
+  }) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
+
+    OverlayEntry? overlayEntry;
+
+    overlayEntry = OverlayEntry(
+      builder: (context) => TopNotification(
+        title: title,
+        message: message,
+        type: type,
+        onDismiss: () {
+          overlayEntry?.remove();
+        },
+      ),
     );
+
+    Overlay.of(context).insert(overlayEntry!);
+
+    // Auto dismiss setelah 4 detik
+    Future.delayed(const Duration(seconds: 4), () {
+      overlayEntry?.remove();
+    });
+  }
+
+  // Helper: Tampilkan Notifikasi Sukses dengan Animasi Lottie di Atas
+  void _showTopSuccessNotification(String nama) {
+    if (!mounted) return;
+
+    OverlayEntry? overlayEntry;
+
+    overlayEntry = OverlayEntry(
+      builder: (context) => TopSuccessNotification(
+        nama: nama,
+        onDismiss: () {
+          overlayEntry?.remove();
+        },
+      ),
+    );
+
+    Overlay.of(context).insert(overlayEntry!);
+
+    // Auto dismiss setelah 3 detik
+    Future.delayed(const Duration(seconds: 3), () {
+      overlayEntry?.remove();
+    });
   }
 
   @override
@@ -141,9 +205,14 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       body: Container(
-        constraints: const BoxConstraints.expand(),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF1B5E20), Color(0xFF2E7D32)],
+          ),
+        ),
         child: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(20.0),
@@ -163,30 +232,30 @@ class _LoginPageState extends State<LoginPage> {
                           width: 200,
                           height: 200,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.1),
+                            color: Colors.white.withOpacity(0.2),
                             shape: BoxShape.circle,
                           ),
                         ),
                         Lottie.asset(
-                          'assets/animations/ecology.json',
+                          'assets/animations/waving-hand.json',
                           height: 180,
                           repeat: true,
                         ),
-                        const Positioned(
+                        Positioned(
                           top: 10,
                           right: 20,
                           child: Icon(
                             Icons.star,
-                            color: Colors.yellow,
+                            color: Colors.yellow[600] ?? Colors.amber,
                             size: 30,
                           ),
                         ),
-                        const Positioned(
+                        Positioned(
                           bottom: 15,
                           left: 15,
                           child: Icon(
                             Icons.star,
-                            color: Colors.yellow,
+                            color: Colors.yellow[600] ?? Colors.amber,
                             size: 25,
                           ),
                         ),
@@ -198,7 +267,7 @@ class _LoginPageState extends State<LoginPage> {
                       style: TextStyle(
                         fontSize: 36,
                         fontWeight: FontWeight.bold,
-                        color: Colors.green,
+                        color: Colors.white,
                       ),
                     ),
                     const SizedBox(height: 50),
@@ -244,7 +313,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: Text(
                           "Lupa Password?",
                           style: TextStyle(
-                            color: Colors.green[700],
+                            color: Colors.yellow[600] ?? Colors.amber,
                             fontWeight: FontWeight.bold,
                             decoration: TextDecoration.underline,
                           ),
@@ -260,7 +329,7 @@ class _LoginPageState extends State<LoginPage> {
                         borderRadius: BorderRadius.circular(30),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.green.withOpacity(0.3),
+                            color: Colors.yellow.withOpacity(0.3),
                             blurRadius: 8,
                             offset: const Offset(0, 4),
                           ),
@@ -269,7 +338,7 @@ class _LoginPageState extends State<LoginPage> {
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _loginUser,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
+                          backgroundColor: Colors.yellow[600] ?? Colors.amber,
                           padding: const EdgeInsets.symmetric(vertical: 20),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(30),
@@ -295,20 +364,20 @@ class _LoginPageState extends State<LoginPage> {
                     Row(
                       children: [
                         Expanded(
-                          child: Divider(color: Colors.green.withOpacity(0.5)),
+                          child: Divider(color: Colors.white.withOpacity(0.5)),
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           child: Text(
                             "ATAU",
                             style: TextStyle(
-                              color: Colors.grey[600],
+                              color: Colors.white.withOpacity(0.7),
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Divider(color: Colors.green.withOpacity(0.5)),
+                          child: Divider(color: Colors.white.withOpacity(0.5)),
                         ),
                       ],
                     ),
@@ -323,7 +392,7 @@ class _LoginPageState extends State<LoginPage> {
                         border: Border.all(color: Colors.grey.shade300),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.grey.withOpacity(0.2),
+                            color: Colors.black.withOpacity(0.2),
                             blurRadius: 8,
                             offset: const Offset(0, 4),
                           ),
@@ -342,19 +411,19 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children: const [
+                          children: [
                             Icon(
                               Icons.g_mobiledata,
                               color: Colors.blue,
                               size: 30,
                             ),
-                            SizedBox(width: 12),
+                            const SizedBox(width: 12),
                             Text(
                               "Masuk dengan Google",
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.black87,
+                                color: Color(0xFF1B5E20),
                               ),
                             ),
                           ],
@@ -371,7 +440,7 @@ class _LoginPageState extends State<LoginPage> {
                         Text(
                           "Belum punya akun?",
                           style: TextStyle(
-                            color: Colors.grey[700],
+                            color: Colors.white.withOpacity(0.8),
                             fontSize: 16,
                           ),
                         ),
@@ -387,7 +456,7 @@ class _LoginPageState extends State<LoginPage> {
                           child: Text(
                             "Register",
                             style: TextStyle(
-                              color: Colors.green[700],
+                              color: Colors.yellow[600] ?? Colors.amber,
                               fontWeight: FontWeight.bold,
                               fontSize: 18,
                             ),
@@ -398,16 +467,28 @@ class _LoginPageState extends State<LoginPage> {
                     const Spacer(),
 
                     // Footer Icon
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 30),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 30),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.eco, color: Colors.green, size: 24),
-                          SizedBox(width: 8),
-                          Icon(Icons.eco, color: Colors.green, size: 24),
-                          SizedBox(width: 8),
-                          Icon(Icons.eco, color: Colors.green, size: 24),
+                          Icon(
+                            Icons.eco,
+                            color: Colors.yellow[600] ?? Colors.amber,
+                            size: 24,
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.eco,
+                            color: Colors.yellow[600] ?? Colors.amber,
+                            size: 24,
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.eco,
+                            color: Colors.yellow[600] ?? Colors.amber,
+                            size: 24,
+                          ),
                         ],
                       ),
                     ),
@@ -424,12 +505,12 @@ class _LoginPageState extends State<LoginPage> {
   Widget _buildInputContainer({required Widget child}) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.8),
+        color: Colors.white.withOpacity(0.9),
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.green.withOpacity(0.3)),
+        border: Border.all(color: Colors.white.withOpacity(0.3)),
         boxShadow: [
           BoxShadow(
-            color: Colors.green.withOpacity(0.1),
+            color: Colors.black.withOpacity(0.2),
             spreadRadius: 1,
             blurRadius: 5,
             offset: const Offset(0, 3),
@@ -443,13 +524,345 @@ class _LoginPageState extends State<LoginPage> {
   InputDecoration _buildInputDecoration(String label, IconData icon) {
     return InputDecoration(
       labelText: label,
-      labelStyle: TextStyle(color: Colors.green[700]),
+      labelStyle: TextStyle(color: Color(0xFF1B5E20)),
       border: InputBorder.none,
       prefixIcon: Padding(
         padding: const EdgeInsets.only(left: 15, right: 10),
-        child: Icon(icon, color: Colors.green[600], size: 24),
+        child: Icon(icon, color: Color(0xFF1B5E20), size: 24),
       ),
       contentPadding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
+    );
+  }
+}
+
+// Enum untuk tipe notifikasi
+enum NotificationType { success, error, warning }
+
+// Widget notifikasi di atas
+class TopNotification extends StatefulWidget {
+  final String title;
+  final String message;
+  final NotificationType type;
+  final VoidCallback onDismiss;
+
+  const TopNotification({
+    Key? key,
+    required this.title,
+    required this.message,
+    required this.type,
+    required this.onDismiss,
+  }) : super(key: key);
+
+  @override
+  State<TopNotification> createState() => _TopNotificationState();
+}
+
+class _TopNotificationState extends State<TopNotification>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<Offset> _slideAnimation;
+  late Animation<double> _fadeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 500),
+      vsync: this,
+    );
+
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, -1),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
+
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Color backgroundColor;
+    Color iconColor;
+    IconData iconData;
+    Color starColor;
+
+    switch (widget.type) {
+      case NotificationType.success:
+        backgroundColor = Colors.green;
+        iconColor = Colors.white;
+        iconData = Icons.check_circle;
+        starColor = Colors.yellow;
+        break;
+      case NotificationType.error:
+        backgroundColor = Colors.red;
+        iconColor = Colors.white;
+        iconData = Icons.error;
+        starColor = Colors.yellow;
+        break;
+      case NotificationType.warning:
+        backgroundColor = Colors.orange;
+        iconColor = Colors.white;
+        iconData = Icons.warning;
+        starColor = Colors.yellow;
+        break;
+    }
+
+    return Positioned(
+      top: 50,
+      left: 20,
+      right: 20,
+      child: SlideTransition(
+        position: _slideAnimation,
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 10,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: iconColor.withOpacity(0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(iconData, color: iconColor, size: 24),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        widget.message,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Dekorasi bintang untuk anak-anak
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.star, color: starColor, size: 20),
+                    const SizedBox(width: 5),
+                    Icon(Icons.star, color: starColor, size: 20),
+                    const SizedBox(width: 5),
+                    Icon(Icons.star, color: starColor, size: 20),
+                  ],
+                ),
+                const SizedBox(width: 10),
+                // Tombol close
+                GestureDetector(
+                  onTap: widget.onDismiss,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.close,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Widget notifikasi sukses dengan animasi Lottie di atas
+class TopSuccessNotification extends StatefulWidget {
+  final String nama;
+  final VoidCallback onDismiss;
+
+  const TopSuccessNotification({
+    Key? key,
+    required this.nama,
+    required this.onDismiss,
+  }) : super(key: key);
+
+  @override
+  State<TopSuccessNotification> createState() => _TopSuccessNotificationState();
+}
+
+class _TopSuccessNotificationState extends State<TopSuccessNotification>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<Offset> _slideAnimation;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    );
+
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, -1),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
+
+    _scaleAnimation = Tween<double>(
+      begin: 0.5,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
+
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      top: 50,
+      left: 20,
+      right: 20,
+      child: SlideTransition(
+        position: _slideAnimation,
+        child: ScaleTransition(
+          scale: _scaleAnimation,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 10,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                // Animasi Lottie
+                Container(
+                  width: 60,
+                  height: 60,
+                  child: Lottie.asset(
+                    'assets/animations/Success.json',
+                    repeat: false,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Login Berhasil!",
+                        style: TextStyle(
+                          color: Color(0xFF1B5E20),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "Selamat datang, ${widget.nama}!",
+                        style: const TextStyle(
+                          color: Color(0xFF1B5E20),
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Dekorasi bintang untuk anak-anak
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.star,
+                      color: Colors.yellow[600] ?? Colors.amber,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 5),
+                    Icon(
+                      Icons.star,
+                      color: Colors.yellow[600] ?? Colors.amber,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 5),
+                    Icon(
+                      Icons.star,
+                      color: Colors.yellow[600] ?? Colors.amber,
+                      size: 20,
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 10),
+                // Tombol close
+                GestureDetector(
+                  onTap: widget.onDismiss,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.close,
+                      color: Colors.grey,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

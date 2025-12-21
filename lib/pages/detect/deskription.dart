@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
-import 'ar_mode.dart'; // pastikan ada file ar_mode.dart
+import 'dart:io';
+// import 'ar_mode.dart'; // Opsional: uncomment jika Anda memiliki file ini
 
 class DeskriptionPage extends StatelessWidget {
-  const DeskriptionPage({super.key});
+  final String imagePath;
+
+  const DeskriptionPage({super.key, required this.imagePath});
 
   @override
   Widget build(BuildContext context) {
-    // Dummy data
+    // Dummy data - ini bisa diganti dengan hasil deteksi AI di masa depan
     final sampahName = "Botol Plastik";
     final jenis = "Anorganik";
     final daurUlang =
@@ -38,9 +41,58 @@ class DeskriptionPage extends StatelessWidget {
           padding: const EdgeInsets.all(16.0),
           child: Column(
             children: [
+              // Gambar yang diambil
+              Container(
+                height: 250,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.green.withOpacity(0.2),
+                      blurRadius: 10,
+                      spreadRadius: 2,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.file(
+                    File(imagePath),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      // If image fails to load, show an error icon
+                      return Container(
+                        color: Colors.grey[300],
+                        child: const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.broken_image,
+                                color: Colors.grey,
+                                size: 50,
+                              ),
+                              SizedBox(height: 10),
+                              Text(
+                                "Gagal memuat gambar",
+                                style: TextStyle(color: Colors.grey),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
               // Animasi Lottie
               Container(
-                height: 200,
+                height: 150,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -137,31 +189,69 @@ class DeskriptionPage extends StatelessWidget {
 
               const SizedBox(height: 20),
 
-              // Tombol mulai jelajah
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton.icon(
-                  icon: const Icon(Icons.play_arrow, size: 28),
-                  label: const Text(
-                    "Mulai Jelajah TongSampah",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
+              // Tombol aksi
+              Row(
+                children: [
+                  // Tombol ambil gambar lagi
+                  Expanded(
+                    child: SizedBox(
+                      height: 50,
+                      child: ElevatedButton.icon(
+                        icon: const Icon(Icons.camera_alt, size: 24),
+                        label: const Text(
+                          "Ambil Lagi",
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blue,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                      ),
                     ),
                   ),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const ARModePage(),
+                  const SizedBox(width: 10),
+                  // Tombol mulai jelajah
+                  Expanded(
+                    child: SizedBox(
+                      height: 50,
+                      child: ElevatedButton.icon(
+                        icon: const Icon(Icons.play_arrow, size: 24),
+                        label: const Text(
+                          "Jelajahi",
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                        ),
+                        onPressed: () {
+                          // Uncomment jika Anda memiliki halaman ARModePage
+                          // Navigator.push(
+                          //   context,
+                          //   MaterialPageRoute(
+                          //     builder: (context) => const ARModePage(),
+                          //   ),
+                          // );
+                          
+                          // Sementara ini, hanya tampilkan snackbar
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("Fitur jelajah akan segera hadir!"),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

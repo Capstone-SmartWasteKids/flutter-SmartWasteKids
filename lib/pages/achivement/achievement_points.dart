@@ -1,13 +1,17 @@
+// achievement_points.dart
+
 class AchievementPoints {
+  final String id; // Tambahkan ID untuk identifikasi unik
   final String title;
-  final int points;
   final String description;
+  final int points;
+  final bool isUnlocked; // <-- TAMBAHKAN PROPERTI INI
 
-  AchievementPoints({required this.title, required this.points, required this.description});
+  AchievementPoints({
+    required this.id, // Tambahkan ke konstruktor
+    required this.title,
+    required this.description,
+    required this.points,
+    required this.isUnlocked, // <-- TAMBAHKAN KE KONSTRUKTOR
+  });
 }
-
-List<AchievementPoints> dummyAchievements = [
-  AchievementPoints(title: "Login Harian", points: 10, description: "Mendapatkan 10 point karena login setiap hari."),
-  AchievementPoints(title: "Deteksi Sampah", points: 20, description: "Mendapatkan 20 point karena mendeteksi sampah."),
-  AchievementPoints(title: "AR Mode", points: 50, description: "Mendapatkan 50 point karena menaruh sampah di tempat yang benar."),
-];
