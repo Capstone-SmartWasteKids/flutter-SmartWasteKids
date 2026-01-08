@@ -1,35 +1,21 @@
 import 'package:flutter/material.dart';
-import 'pages/auth/login.dart';
-import 'pages/home/homepage.dart';
-import 'pages/achivement/achievement_page.dart';
-import 'pages/profile/profile_page.dart';
-import 'pages/detect/camera.dart';
+import 'package:provider/provider.dart';
+import 'package:smartwaste/app.dart';
+import 'package:smartwaste/providers/auth_provider.dart';
+import 'package:smartwaste/providers/user_provider.dart';
+import 'package:smartwaste/providers/achievement_provider.dart';
+import 'package:smartwaste/providers/education_provider.dart'; // Tambahkan ini
 
 void main() {
-  runApp(const SmartWasteKidsApp());
-}
-
-class SmartWasteKidsApp extends StatelessWidget {
-  const SmartWasteKidsApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'SmartWasteKids',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.green,
-        scaffoldBackgroundColor: Colors.lightBlue[50],
-        visualDensity: VisualDensity.adaptivePlatformDensity,
-      ),
-      home: const LoginPage(),
-      routes: {
-        '/login': (_) => const LoginPage(),
-        '/homepage': (_) => const Homepage(),
-        '/achievement': (_) => const AchievementPage(),
-        '/profile': (_) => const ProfilePage(),
-        '/detect': (_) => const CameraPage(),
-      },
-    );
-  }
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => UserProvider()),
+        ChangeNotifierProvider(create: (_) => AchievementProvider()),
+        ChangeNotifierProvider(create: (_) => EducationProvider()), // Tambahkan ini
+      ],
+      child: const App(),
+    ),
+  );
 }

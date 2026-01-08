@@ -1,0 +1,293 @@
+//ini lib/core/network/api_service.dart bisa perbaiki?
+import 'dart:convert';
+import 'dart:io';
+import 'package:http/http.dart' as http;
+import 'package:smartwaste/constants/api_constants.dart';
+import 'package:smartwaste/core/network/network_exceptions.dart';
+
+class ApiService {
+  static const int _timeoutSeconds = 30;
+
+  Future<Map<String, dynamic>> _makeRequest({
+    required String url,
+    required String method,
+    Map<String, String>? headers,
+    Map<String, dynamic>? body,
+    bool requiresAuth = true,
+  }) async {
+    try {
+      final request = http.Request(method, Uri.parse(url));
+
+      // Set headers
+      request.headers.addAll({
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        ...?headers,
+      });
+
+      // Add authorization token if required
+      if (requiresAuth) {
+        // This will be implemented in AuthProvider
+        // final token = await StorageService.getToken();
+        // request.headers.addAll({'Authorization': 'Bearer $token'});
+      }
+
+      // Add body if provided
+      if (body != null) {
+        request.body = jsonEncode(body);
+      }
+
+      // Send request
+      final streamedResponse = await request.send().timeout(
+            const Duration(seconds: _timeoutSeconds),
+          );
+
+      // Get response
+      final response = await http.Response.fromStream(streamedResponse);
+
+      // Handle response
+      return _handleResponse(response);
+    } on SocketException {
+      throw NetworkException('No Internet connection');
+    } on HttpException {
+      throw NetworkException('Couldn\'t find the post');
+    } on FormatException {
+      throw NetworkException('Bad response format');
+    } catch (e) {
+      throw NetworkException('Unexpected error: $e');
+    }
+  }
+
+  Map<String, dynamic> _handleResponse(http.Response response) {
+    final statusCode = response.statusCode;
+    final responseBody =
+        response.body.isNotEmpty ? jsonDecode(response.body) : {};
+
+    if (statusCode >= 200 && statusCode < 300) {
+      return {
+        'success': true,
+        'data': responseBody,
+        'status_code': statusCode,
+      };
+    } else {
+      return {
+        'success': false,
+        'data': responseBody,
+        'status_code': statusCode,
+        'message': responseBody['message'] ?? 'Request failed',
+      };
+    }
+  }
+
+  // Auth endpoints
+  Future<Map<String, dynamic>> loginUser({
+    required String username,
+    required String password,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.login,
+      method: 'POST',
+      body: {
+        'username': username,
+        'password': password,
+      },
+      requiresAuth: false,
+    );
+  }
+
+  Future<Map<String, dynamic>> registerUser({
+    required String username,
+    required String email,
+    required String password,
+    required String namaLengkap,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.register,
+      method: 'POST',
+      body: {
+        'username': username,
+        'email': email,
+        'password': password,
+        'nama_lengkap': namaLengkap,
+      },
+      requiresAuth: false,
+    );
+  }
+
+  Future<Map<String, dynamic>> loginWithGoogle({
+    required String email,
+    required String googleId,
+    required String namaLengkap,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.loginWithGoogle,
+      method: 'POST',
+      body: {
+        'email': email,
+        'google_id': googleId,
+        'nama_lengkap': namaLengkap,
+      },
+      requiresAuth: false,
+    );
+  }
+
+  Future<Map<String, dynamic>> forgotPassword({
+    required String email,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.forgotPassword,
+      method: 'POST',
+      body: {
+        'email': email,
+      },
+      requiresAuth: false,
+    );
+  }
+
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String otpCode,
+    required String newPassword,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.resetPassword,
+      method: 'POST',
+      body: {
+        'email': email,
+        'otp_code': otpCode,
+        'new_password': newPassword,
+      },
+      requiresAuth: false,
+    );
+  }
+
+  // User endpoints
+  Future<Map<String, dynamic>> getUserProfile({
+    required String userId,
+    required String token,
+  }) async {
+    return _makeRequest(
+      url: '${ApiConstants.getUserProfile}/$userId',
+      method: 'GET',
+      headers: {'Authorization': 'Bearer $token'},
+    );
+  }
+
+  Future<Map<String, dynamic>> updateUserProfile({
+    required String userId,
+    required String token,
+    required Map<String, dynamic> userData,
+  }) async {
+    return _makeRequest(
+      url: '${ApiConstants.updateUserProfile}/$userId',
+      method: 'PUT',
+      headers: {'Authorization': 'Bearer $token'},
+      body: userData,
+    );
+  }
+
+  Future<Map<String, dynamic>> getUserActivities({
+    required String userId,
+    required String token,
+  }) async {
+    return _makeRequest(
+      url: '${ApiConstants.getUserActivities}/$userId',
+      method: 'GET',
+      headers: {'Authorization': 'Bearer $token'},
+    );
+  }
+
+  // Waste endpoints
+  Future<Map<String, dynamic>> getWasteCategories() async {
+    return _makeRequest(
+      url: ApiConstants.getWasteCategories,
+      method: 'GET',
+      requiresAuth: false,
+    );
+  }
+
+  Future<Map<String, dynamic>> getWasteItems() async {
+    return _makeRequest(
+      url: ApiConstants.getWasteItems,
+      method: 'GET',
+      requiresAuth: false,
+    );
+  }
+
+  Future<Map<String, dynamic>> getWasteByLabel({
+    required String modelLabel,
+  }) async {
+    return _makeRequest(
+      url: '${ApiConstants.getWasteByLabel}/$modelLabel',
+      method: 'GET',
+      requiresAuth: false,
+    );
+  }
+
+  Future<Map<String, dynamic>> logActivity({
+    required String userId,
+    required String token,
+    required int wasteId,
+    required int binId,
+    required bool isCorrect,
+    required int pointsEarned,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.logActivity,
+      method: 'POST',
+      headers: {'Authorization': 'Bearer $token'},
+      body: {
+        'user_id': userId,
+        'waste_id': wasteId,
+        'bin_id': binId,
+        'is_correct': isCorrect,
+        'points_earned': pointsEarned,
+      },
+    );
+  }
+
+  // Achievement endpoints
+  Future<Map<String, dynamic>> getAchievements() async {
+    return _makeRequest(
+      url: ApiConstants.getAchievements,
+      method: 'GET',
+      requiresAuth: false,
+    );
+  }
+
+  Future<Map<String, dynamic>> getUserAchievements({
+    required String userId,
+    required String token,
+  }) async {
+    return _makeRequest(
+      url: '${ApiConstants.getUserAchievements}/$userId',
+      method: 'GET',
+      headers: {'Authorization': 'Bearer $token'},
+    );
+  }
+
+  Future<Map<String, dynamic>> unlockAchievement({
+    required String userId,
+    required String token,
+    required int achievementId,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.unlockAchievement,
+      method: 'POST',
+      headers: {'Authorization': 'Bearer $token'},
+      body: {
+        'user_id': userId,
+        'achievement_id': achievementId,
+      },
+    );
+  }
+
+  // Bin endpoints
+  Future<Map<String, dynamic>> getBins() async {
+    return _makeRequest(
+      url: ApiConstants.getBins,
+      method: 'GET',
+      requiresAuth: false,
+    );
+  }
+}
