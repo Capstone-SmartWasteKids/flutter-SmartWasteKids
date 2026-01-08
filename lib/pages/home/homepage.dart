@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:smartwaste/constants/app_constants.dart';
 import 'package:smartwaste/pages/home/dashboard_page.dart';
-// IMPOR HALAMAN PEMILIHAN DETEKSI
-import 'package:smartwaste/pages/detect/detection_choice_page.dart'; 
+import 'package:smartwaste/pages/detect/detection_choice_page.dart';
+import 'package:smartwaste/pages/education/education_page.dart'; // Tambahkan ini
 import 'package:smartwaste/pages/achievement/achievement_page.dart';
 import 'package:smartwaste/pages/profile/profile_page.dart';
 import 'package:smartwaste/providers/auth_provider.dart';
@@ -19,10 +19,10 @@ class Homepage extends StatefulWidget {
 class _HomepageState extends State<Homepage> {
   int _currentIndex = 0;
   
-  // GANTI CameraPage dengan DetectionChoicePage
   final List<Widget> _pages = [
     const DashboardPage(),
-    const DetectionChoicePage(), // <-- PERUBAHAN DI SINI
+    const DetectionChoicePage(),
+    const EducationPage(), // Tambahkan ini
     const AchievementPage(),
     const ProfilePage(),
   ];
@@ -73,6 +73,10 @@ class _HomepageState extends State<Homepage> {
             BottomNavigationBarItem(
               icon: Icon(Icons.camera_alt),
               label: AppStrings.detect,
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.school), // Ubah ikon untuk edukasi
+              label: "Edukasi", // Tambahkan label untuk edukasi
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.emoji_events),

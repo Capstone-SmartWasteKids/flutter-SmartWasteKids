@@ -203,12 +203,25 @@ class _ArModePageState extends State<ArModePage> {
   }
 
   Widget _buildCameraPreview() {
-    if (!_isCameraInitialized) {
+    if (!_isCameraInitialized || _cameraController == null) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.white),
       );
     }
-    return CameraPreview(_cameraController!);
+
+    final size = MediaQuery.of(context).size;
+    final deviceRatio = size.width / size.height;
+
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: size.width,
+          height: size.width / _cameraController!.value.aspectRatio,
+          child: CameraPreview(_cameraController!),
+        ),
+      ),
+    );
   }
 
   Widget _buildOverlayUI() {

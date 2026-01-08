@@ -30,7 +30,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     if (!_formKey.currentState!.validate()) return;
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    
+
     final success = await authProvider.forgotPassword(
       email: _emailController.text,
     );
@@ -45,9 +45,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           type: NotificationType.success,
         );
       }
-      
+
       await Future.delayed(const Duration(seconds: 2));
-      
+
       if (mounted) {
         Navigator.of(context).push(
           MaterialPageRoute(
@@ -80,7 +80,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         ),
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.all(20.0),
+            padding: const EdgeInsets.only(
+                top: 80.0, bottom: 20.0, right: 10.0, left: 10.0),
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minHeight: MediaQuery.of(context).size.height - 40,
@@ -130,7 +131,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         ],
                       ),
                       const SizedBox(height: 30),
-                      
+
                       // Title
                       const Text(
                         "Lupa Password",
@@ -156,7 +157,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           if (value == null || value.isEmpty) {
                             return AppStrings.emailRequired;
                           }
-                          if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                          if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                              .hasMatch(value)) {
                             return AppStrings.invalidEmail;
                           }
                           return null;

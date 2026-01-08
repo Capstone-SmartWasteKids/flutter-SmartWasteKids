@@ -5,6 +5,7 @@ import 'package:smartwaste/constants/app_constants.dart';
 import 'package:smartwaste/models/user_activity_model.dart';
 import 'package:smartwaste/pages/detect/camera_page.dart';
 import 'package:smartwaste/pages/achievement/achievement_page.dart';
+import 'package:smartwaste/pages/education/education_page.dart'; // Tambahkan import ini
 import 'package:smartwaste/providers/auth_provider.dart';
 import 'package:smartwaste/providers/user_provider.dart';
 import 'package:smartwaste/widgets/custom_button.dart';
@@ -45,7 +46,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    color: AppColors.white.withOpacity(0.2),
+                    color: AppColors.white
+                        .withValues(alpha: 0.2), // Mengganti withOpacity
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -68,7 +70,8 @@ class _DashboardPageState extends State<DashboardPage> {
                       Text(
                         "Level ${user?.level ?? 'Pemula'}",
                         style: AppTextStyles.body2.copyWith(
-                          color: AppColors.white.withOpacity(0.8),
+                          color: AppColors.white
+                              .withValues(alpha: 0.8), // Mengganti withOpacity
                         ),
                       ),
                     ],
@@ -109,7 +112,8 @@ class _DashboardPageState extends State<DashboardPage> {
               width: double.infinity,
               height: 200,
               decoration: BoxDecoration(
-                color: AppColors.white.withOpacity(0.2),
+                color: AppColors.white
+                    .withValues(alpha: 0.2), // Mengganti withOpacity
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Lottie.asset(
@@ -157,6 +161,21 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
               ],
             ),
+            const SizedBox(height: 15), // Tambahkan jarak
+
+            // Education Card (dibuat full width)
+            _buildQuickActionCard(
+              padding: const EdgeInsets.only(
+                  top: 20.0, bottom: 20.0, right: 20.0, left: 20.0),
+              title: "Edukasi Sampah",
+              icon: Icons.school,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const EducationPage()),
+                );
+              },
+            ),
             const SizedBox(height: 30),
 
             // Recent Activities
@@ -172,28 +191,31 @@ class _DashboardPageState extends State<DashboardPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColors.white.withOpacity(0.2),
+                      color: AppColors.white.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(15),
                     ),
                     child: Column(
                       children: [
                         Icon(
                           Icons.history,
-                          color: AppColors.white.withOpacity(0.7),
+                          color: AppColors.white
+                              .withValues(alpha: 0.7), // Mengganti withOpacity
                           size: 40,
                         ),
                         const SizedBox(height: 10),
                         Text(
                           "Belum ada aktivitas",
                           style: AppTextStyles.body2.copyWith(
-                            color: AppColors.white.withOpacity(0.7),
+                            color: AppColors.white.withValues(
+                                alpha: 0.7), // Mengganti withOpacity
                           ),
                         ),
                         const SizedBox(height: 10),
                         Text(
                           "Mulai deteksi sampah untuk mendapatkan poin!",
                           style: AppTextStyles.body2.copyWith(
-                            color: AppColors.white.withOpacity(0.7),
+                            color: AppColors.white.withValues(
+                                alpha: 0.7), // Mengganti withOpacity
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -215,13 +237,15 @@ class _DashboardPageState extends State<DashboardPage> {
     required String title,
     required IconData icon,
     required VoidCallback onTap,
+    EdgeInsets? padding,
   }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: padding ?? const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: AppColors.white.withOpacity(0.2),
+          color:
+              AppColors.white.withValues(alpha: 0.2), // Mengganti withOpacity
           borderRadius: BorderRadius.circular(15),
         ),
         child: Column(
@@ -251,7 +275,7 @@ class _DashboardPageState extends State<DashboardPage> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: AppColors.white.withOpacity(0.2),
+        color: AppColors.white.withValues(alpha: 0.2), // Mengganti withOpacity
         borderRadius: BorderRadius.circular(15),
       ),
       child: Row(
@@ -284,7 +308,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 Text(
                   "${activity.binType ?? "Tempat sampah"} - ${activity.pointsEarned} poin",
                   style: AppTextStyles.body2.copyWith(
-                    color: AppColors.white.withOpacity(0.7),
+                    color: AppColors.white
+                        .withValues(alpha: 0.7), // Mengganti withOpacity
                   ),
                 ),
               ],
@@ -293,7 +318,8 @@ class _DashboardPageState extends State<DashboardPage> {
           Text(
             _formatDate(activity.createdAt),
             style: AppTextStyles.body2.copyWith(
-              color: AppColors.white.withOpacity(0.7),
+              color: AppColors.white
+                  .withValues(alpha: 0.7), // Mengganti withOpacity
               fontSize: 12,
             ),
           ),

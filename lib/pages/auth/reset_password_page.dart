@@ -10,7 +10,7 @@ import 'package:smartwaste/widgets/notification_widget.dart';
 
 class ResetPasswordPage extends StatefulWidget {
   final String email;
-  
+
   // FIX 1: Gunakan 'super.key' untuk sintaks Dart modern.
   const ResetPasswordPage({
     super.key,
@@ -24,7 +24,8 @@ class ResetPasswordPage extends StatefulWidget {
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
   final TextEditingController _otpController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   @override
@@ -52,7 +53,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     }
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    
+
     final success = await authProvider.resetPassword(
       email: widget.email,
       otpCode: _otpController.text,
@@ -69,9 +70,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           type: NotificationType.success,
         );
       }
-      
+
       await Future.delayed(const Duration(seconds: 2));
-      
+
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => const LoginPage()),
@@ -103,7 +104,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         ),
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.all(20.0),
+            padding: const EdgeInsets.only(
+                top: 80.0, bottom: 20.0, right: 10.0, left: 10.0),
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minHeight: MediaQuery.of(context).size.height - 40,
@@ -153,7 +155,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                         ],
                       ),
                       const SizedBox(height: 30),
-                      
+
                       // Title
                       const Text(
                         "Reset Password",
@@ -240,7 +242,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                           TextButton(
                             onPressed: () {
                               Navigator.of(context).pushAndRemoveUntil(
-                                MaterialPageRoute(builder: (_) => const LoginPage()),
+                                MaterialPageRoute(
+                                    builder: (_) => const LoginPage()),
                                 (route) => false,
                               );
                             },

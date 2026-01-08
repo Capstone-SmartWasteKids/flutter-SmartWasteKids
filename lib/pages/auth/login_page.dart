@@ -105,7 +105,8 @@ class _LoginPageState extends State<LoginPage> {
         ),
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.all(20.0),
+            padding: const EdgeInsets.only(
+                top: 80.0, bottom: 20.0, right: 10.0, left: 10.0),
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minHeight: MediaQuery.of(context).size.height - 40,
@@ -122,7 +123,7 @@ class _LoginPageState extends State<LoginPage> {
                         children: [
                           Container(
                             width: 200,
-                            height: 200,
+                            height: 30,
                             decoration: BoxDecoration(
                               color: AppColors.white.withOpacity(0.2),
                               shape: BoxShape.circle,
@@ -130,7 +131,7 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           Lottie.asset(
                             'assets/animations/waving-hand.json',
-                            height: 180,
+                            height: 150,
                             repeat: true,
                           ),
                           Positioned(

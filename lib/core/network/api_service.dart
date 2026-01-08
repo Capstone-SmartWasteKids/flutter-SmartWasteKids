@@ -1,3 +1,4 @@
+//ini lib/core/network/api_service.dart bisa perbaiki?
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -6,7 +7,7 @@ import 'package:smartwaste/core/network/network_exceptions.dart';
 
 class ApiService {
   static const int _timeoutSeconds = 30;
-  
+
   Future<Map<String, dynamic>> _makeRequest({
     required String url,
     required String method,
@@ -16,34 +17,34 @@ class ApiService {
   }) async {
     try {
       final request = http.Request(method, Uri.parse(url));
-      
+
       // Set headers
       request.headers.addAll({
         'Content-Type': 'application/json',
         'Accept': 'application/json',
         ...?headers,
       });
-      
+
       // Add authorization token if required
       if (requiresAuth) {
         // This will be implemented in AuthProvider
         // final token = await StorageService.getToken();
         // request.headers.addAll({'Authorization': 'Bearer $token'});
       }
-      
+
       // Add body if provided
       if (body != null) {
         request.body = jsonEncode(body);
       }
-      
+
       // Send request
       final streamedResponse = await request.send().timeout(
-        const Duration(seconds: _timeoutSeconds),
-      );
-      
+            const Duration(seconds: _timeoutSeconds),
+          );
+
       // Get response
       final response = await http.Response.fromStream(streamedResponse);
-      
+
       // Handle response
       return _handleResponse(response);
     } on SocketException {
@@ -56,11 +57,12 @@ class ApiService {
       throw NetworkException('Unexpected error: $e');
     }
   }
-  
+
   Map<String, dynamic> _handleResponse(http.Response response) {
     final statusCode = response.statusCode;
-    final responseBody = response.body.isNotEmpty ? jsonDecode(response.body) : {};
-    
+    final responseBody =
+        response.body.isNotEmpty ? jsonDecode(response.body) : {};
+
     if (statusCode >= 200 && statusCode < 300) {
       return {
         'success': true,
@@ -76,7 +78,7 @@ class ApiService {
       };
     }
   }
-  
+
   // Auth endpoints
   Future<Map<String, dynamic>> loginUser({
     required String username,
@@ -92,7 +94,7 @@ class ApiService {
       requiresAuth: false,
     );
   }
-  
+
   Future<Map<String, dynamic>> registerUser({
     required String username,
     required String email,
@@ -111,7 +113,7 @@ class ApiService {
       requiresAuth: false,
     );
   }
-  
+
   Future<Map<String, dynamic>> loginWithGoogle({
     required String email,
     required String googleId,
@@ -128,7 +130,7 @@ class ApiService {
       requiresAuth: false,
     );
   }
-  
+
   Future<Map<String, dynamic>> forgotPassword({
     required String email,
   }) async {
@@ -141,7 +143,7 @@ class ApiService {
       requiresAuth: false,
     );
   }
-  
+
   Future<Map<String, dynamic>> resetPassword({
     required String email,
     required String otpCode,
@@ -158,7 +160,7 @@ class ApiService {
       requiresAuth: false,
     );
   }
-  
+
   // User endpoints
   Future<Map<String, dynamic>> getUserProfile({
     required String userId,
@@ -170,7 +172,7 @@ class ApiService {
       headers: {'Authorization': 'Bearer $token'},
     );
   }
-  
+
   Future<Map<String, dynamic>> updateUserProfile({
     required String userId,
     required String token,
@@ -183,7 +185,7 @@ class ApiService {
       body: userData,
     );
   }
-  
+
   Future<Map<String, dynamic>> getUserActivities({
     required String userId,
     required String token,
@@ -194,7 +196,7 @@ class ApiService {
       headers: {'Authorization': 'Bearer $token'},
     );
   }
-  
+
   // Waste endpoints
   Future<Map<String, dynamic>> getWasteCategories() async {
     return _makeRequest(
@@ -203,7 +205,7 @@ class ApiService {
       requiresAuth: false,
     );
   }
-  
+
   Future<Map<String, dynamic>> getWasteItems() async {
     return _makeRequest(
       url: ApiConstants.getWasteItems,
@@ -211,7 +213,7 @@ class ApiService {
       requiresAuth: false,
     );
   }
-  
+
   Future<Map<String, dynamic>> getWasteByLabel({
     required String modelLabel,
   }) async {
@@ -221,7 +223,7 @@ class ApiService {
       requiresAuth: false,
     );
   }
-  
+
   Future<Map<String, dynamic>> logActivity({
     required String userId,
     required String token,
@@ -243,7 +245,7 @@ class ApiService {
       },
     );
   }
-  
+
   // Achievement endpoints
   Future<Map<String, dynamic>> getAchievements() async {
     return _makeRequest(
@@ -252,7 +254,7 @@ class ApiService {
       requiresAuth: false,
     );
   }
-  
+
   Future<Map<String, dynamic>> getUserAchievements({
     required String userId,
     required String token,
@@ -263,7 +265,7 @@ class ApiService {
       headers: {'Authorization': 'Bearer $token'},
     );
   }
-  
+
   Future<Map<String, dynamic>> unlockAchievement({
     required String userId,
     required String token,
@@ -279,7 +281,7 @@ class ApiService {
       },
     );
   }
-  
+
   // Bin endpoints
   Future<Map<String, dynamic>> getBins() async {
     return _makeRequest(

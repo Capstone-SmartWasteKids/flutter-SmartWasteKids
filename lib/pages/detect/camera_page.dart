@@ -354,18 +354,25 @@ class _CameraPageState extends State<CameraPage>
   }
 
   Widget _buildControlButton({
-    required String text,
+    String? text,
     required IconData icon,
     VoidCallback? onPressed,
   }) {
-    return CustomButton(
-      text: text,
-      onPressed: onPressed ?? () {},
-      width: 62,
-      height: 50,
-      backgroundColor: AppColors.white,
-      textColor: AppColors.primaryGreen,
-      icon: Icon(icon, color: AppColors.primaryGreen),
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: 62,
+        height: 50,
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(
+          icon,
+          color: AppColors.primaryGreen,
+        ),
+      ),
     );
   }
 

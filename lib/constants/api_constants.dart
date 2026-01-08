@@ -1,5 +1,5 @@
 class ApiConstants {
-  static const String baseUrl = 'http://10.137.89.42:5001';
+  static const String baseUrl = 'http://192.168.56.47:5001';
   static const String api = '$baseUrl/api/auth';
   // Auth Endpoints
   static const String login = '$baseUrl/api/auth/login';
@@ -49,4 +49,15 @@ class ApiConstants {
   static String user(String userId) => '$api/user/$userId';
   static String updateProfile(String userId) => '$api/user/$userId/profile';
   static String changePassword(String userId) => '$api/user/$userId/password';
+
+  // =========================
+  // EDUCATION ENDPOINTS
+  // =========================
+  // Endpoint untuk konten edukasi sampah
+  static const String wasteEducation = '$baseUrl/api/waste-education';
+  static const String getEducationContents = '$baseUrl/api/waste-education';
+  static String getEducationContentById(String id) =>
+      '$baseUrl/api/waste-education/$id';
+  static String getEducationByCategory(String category) =>
+      '$baseUrl/api/waste-education/category/$category';
 }
