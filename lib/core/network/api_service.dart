@@ -1,4 +1,5 @@
-//ini lib/core/network/api_service.dart bisa perbaiki?
+// lib/core/network/api_service.dart
+
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -288,6 +289,115 @@ class ApiService {
       url: ApiConstants.getBins,
       method: 'GET',
       requiresAuth: false,
+    );
+  }
+
+  // --- METODE YANG TELAH DIPERBAIKI DAN DIPERBAIKI LAGI ---
+
+  // Upload profile photo
+  Future<Map<String, dynamic>> uploadProfilePhoto({
+    required String userId,
+    required String token,
+    required File imageFile,
+  }) async {
+    try {
+      // Buat request multipart untuk upload file
+      var request = http.MultipartRequest(
+        'POST',
+        // PERBAIKAN: Gunakan konstanta dari ApiConstants
+        Uri.parse(ApiConstants.uploadProfilePhoto),
+      );
+
+      // Tambahkan header otorisasi
+      request.headers['Authorization'] = 'Bearer $token';
+
+      // Tambahkan file ke request
+      // 'photo' adalah key yang diharapkan oleh server
+      request.files
+          .add(await http.MultipartFile.fromPath('photo', imageFile.path));
+
+      // Kirim request
+      var streamedResponse = await request.send().timeout(
+            const Duration(seconds: _timeoutSeconds),
+          );
+
+      // Dapatkan response
+      var response = await http.Response.fromStream(streamedResponse);
+
+      // Gunakan _handleResponse yang sudah ada untuk memproses response
+      return _handleResponse(response);
+    } on SocketException {
+      return {
+        'success': false,
+        'message': 'No Internet connection',
+      };
+    } on HttpException {
+      return {
+        'success': false,
+        'message': 'Couldn\'t find the server',
+      };
+    } on FormatException {
+      return {
+        'success': false,
+        'message': 'Bad response format',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Unexpected error: $e',
+      };
+    }
+  }
+
+  // Change password
+  Future<Map<String, dynamic>> changePassword({
+    required String userId,
+    required String token,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    // PERBAIKAN: Gunakan helper method dari ApiConstants
+    return _makeRequest(
+      url: ApiConstants.userPassword(userId),
+      method: 'POST',
+      headers: {'Authorization': 'Bearer $token'},
+      body: {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      },
+    );
+  }
+
+  // Link Google account
+  Future<Map<String, dynamic>> linkGoogleAccount({
+    required String userId,
+    required String token,
+    required String email,
+    required String googleId,
+  }) async {
+    // PERBAIKAN: Gunakan helper method dari ApiConstants
+    return _makeRequest(
+      url: ApiConstants.linkGoogle(userId),
+      method: 'POST',
+      headers: {'Authorization': 'Bearer $token'},
+      body: {
+        'email': email,
+        'google_id': googleId,
+      },
+    );
+  }
+
+  // Unlink Google account
+  Future<Map<String, dynamic>> unlinkGoogleAccount({
+    required String userId,
+    required String token,
+  }) async {
+    // PERBAIKAN: Gunakan helper method dari ApiConstants
+    return _makeRequest(
+      url: ApiConstants.unlinkGoogle(userId),
+      method: 'POST',
+      headers: {'Authorization': 'Bearer $token'},
+      // Tidak perlu body untuk operasi ini
     );
   }
 }

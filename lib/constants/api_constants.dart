@@ -1,6 +1,7 @@
 class ApiConstants {
-  static const String baseUrl = 'http://192.168.56.47:5001';
+  static const String baseUrl = 'http://10.137.99.208:5001';
   static const String api = '$baseUrl/api/auth';
+
   // Auth Endpoints
   static const String login = '$baseUrl/api/auth/login';
   static const String register = '$baseUrl/api/auth/register';
@@ -31,8 +32,6 @@ class ApiConstants {
   // =======================================================
   // === ENDPOINT PREDIKSI MODEL DATASET ===
   // =======================================================
-  // Endpoint untuk mengirim gambar ke backend untuk diprediksi
-  // oleh model Machine Learning (MobileNet).
   static const String predictWaste = '$baseUrl/api/waste/predict';
 
   // =========================
@@ -44,20 +43,42 @@ class ApiConstants {
   static const String leaderboard = '$api/leaderboard';
 
   // =========================
-  // USER
-  // =========================
-  static String user(String userId) => '$api/user/$userId';
-  static String updateProfile(String userId) => '$api/user/$userId/profile';
-  static String changePassword(String userId) => '$api/user/$userId/password';
-
-  // =========================
   // EDUCATION ENDPOINTS
   // =========================
-  // Endpoint untuk konten edukasi sampah
   static const String wasteEducation = '$baseUrl/api/waste-education';
   static const String getEducationContents = '$baseUrl/api/waste-education';
   static String getEducationContentById(String id) =>
       '$baseUrl/api/waste-education/$id';
   static String getEducationByCategory(String category) =>
       '$baseUrl/api/waste-education/category/$category';
+
+  // =======================================================
+  // === USER PROFILE MANAGEMENT ENDPOINTS (BARU) ===
+  // =======================================================
+
+  // Endpoint untuk mengunggah foto profil
+  static const String uploadProfilePhoto = '$baseUrl/api/users/profile/photo';
+
+  // Helper method untuk endpoint spesifik user yang lebih konsisten
+  // Basis URL untuk operasi user adalah /api/users
+  static String _userApi = '$baseUrl/api/users';
+
+  // Endpoint untuk mengubah password user tertentu
+  static String userPassword(String userId) => '$_userApi/$userId/password';
+
+  // Endpoint untuk menghubungkan akun Google
+  static String linkGoogle(String userId) => '$_userApi/$userId/link-google';
+
+  // Endpoint untuk memutuskan koneksi akun Google
+  static String unlinkGoogle(String userId) =>
+      '$_userApi/$userId/unlink-google';
+
+  // --- PERBAIKAN HELPER METHOD YANG ADA ---
+  // Helper method di bawah ini telah diperbaiki untuk menggunakan basis URL yang benar
+
+  // Endpoint untuk data user tertentu
+  static String user(String userId) => '$_userApi/$userId';
+
+  // Endpoint untuk memperbarui profil user tertentu
+  static String updateProfile(String userId) => '$_userApi/$userId/profile';
 }

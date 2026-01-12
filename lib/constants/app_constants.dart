@@ -20,29 +20,29 @@ class AppTextStyles {
     fontWeight: FontWeight.bold,
     color: AppColors.white,
   );
-  
+
   static const TextStyle heading2 = TextStyle(
     fontSize: 24,
     fontWeight: FontWeight.bold,
     color: AppColors.primaryGreen,
   );
-  
+
   static const TextStyle heading3 = TextStyle(
     fontSize: 20,
     fontWeight: FontWeight.bold,
     color: AppColors.primaryGreen,
   );
-  
+
   static const TextStyle body1 = TextStyle(
     fontSize: 16,
     color: AppColors.primaryGreen,
   );
-  
+
   static const TextStyle body2 = TextStyle(
     fontSize: 14,
     color: AppColors.primaryGreen,
   );
-  
+
   static const TextStyle button = TextStyle(
     fontSize: 18,
     fontWeight: FontWeight.bold,
@@ -64,7 +64,7 @@ class AppStrings {
   static const String alreadyHaveAccount = 'Sudah punya akun?';
   static const String or = 'ATAU';
   static const String welcome = 'Selamat Datang';
-  static const String loginSuccess = 'Login Berhasil!';
+  static const String loginSuccess = 'Berhasil!';
   static const String registerSuccess = 'Registrasi Berhasil!';
   static const String error = 'Error';
   static const String warning = 'Peringatan';
@@ -140,27 +140,36 @@ class AppStrings {
   static const String checkConnection = 'Periksa koneksi internet Anda';
   static const String cameraPermission = 'Izin Kamera';
   static const String cameraPermissionDenied = 'Izin kamera ditolak';
-  static const String cameraPermissionRequired = 'Izin kamera diperlukan untuk menggunakan fitur ini';
+  static const String cameraPermissionRequired =
+      'Izin kamera diperlukan untuk menggunakan fitur ini';
   static const String openSettings = 'Buka Pengaturan';
   static const String cancelPermission = 'Batal';
   static const String grantPermission = 'Berikan Izin';
   static const String enableCamera = 'Aktifkan Kamera';
-  static const String enableCameraMessage = 'Anda perlu mengaktifkan kamera untuk menggunakan fitur ini';
+  static const String enableCameraMessage =
+      'Anda perlu mengaktifkan kamera untuk menggunakan fitur ini';
   static const String enable = 'Aktifkan';
   static const String disable = 'Nonaktifkan';
   static const String enableLocation = 'Aktifkan Lokasi';
-  static const String enableLocationMessage = 'Anda perlu mengaktifkan lokasi untuk menggunakan fitur ini';
+  static const String enableLocationMessage =
+      'Anda perlu mengaktifkan lokasi untuk menggunakan fitur ini';
   static const String locationPermission = 'Izin Lokasi';
   static const String locationPermissionDenied = 'Izin lokasi ditolak';
-  static const String locationPermissionRequired = 'Izin lokasi diperlukan untuk menggunakan fitur ini';
+  static const String locationPermissionRequired =
+      'Izin lokasi diperlukan untuk menggunakan fitur ini';
   static const String noLocationPermission = 'Tidak ada izin lokasi';
-  static const String noLocationPermissionMessage = 'Anda perlu memberikan izin lokasi untuk menggunakan fitur ini';
+  static const String noLocationPermissionMessage =
+      'Anda perlu memberikan izin lokasi untuk menggunakan fitur ini';
   static const String noLocationService = 'Layanan lokasi tidak tersedia';
-  static const String noLocationServiceMessage = 'Layanan lokasi tidak tersedia di perangkat ini';
+  static const String noLocationServiceMessage =
+      'Layanan lokasi tidak tersedia di perangkat ini';
   static const String noLocationData = 'Tidak ada data lokasi';
-  static const String noLocationDataMessage = 'Tidak dapat mendapatkan data lokasi';
+  static const String noLocationDataMessage =
+      'Tidak dapat mendapatkan data lokasi';
   static const String locationTimeout = 'Timeout lokasi';
-  static const String locationTimeoutMessage = 'Tidak dapat mendapatkan lokasi dalam waktu yang ditentukan';
+  static const String locationTimeoutMessage =
+      'Tidak dapat mendapatkan lokasi dalam waktu yang ditentukan';
   static const String locationError = 'Error lokasi';
-  static const String locationErrorMessage = 'Terjadi kesalahan saat mendapatkan lokasi';
+  static const String locationErrorMessage =
+      'Terjadi kesalahan saat mendapatkan lokasi';
 }

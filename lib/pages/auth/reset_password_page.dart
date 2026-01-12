@@ -60,31 +60,21 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       newPassword: _passwordController.text,
     );
 
-    if (success) {
-      // FIX 3: Tambahkan pemeriksaan 'mounted' setelah operasi async.
-      if (mounted) {
+    if (!success) {
+      final error = authProvider.errorMessage ?? "";
+
+      if (error.contains("kadaluarsa")) {
         showTopNotification(
           context,
-          title: "Password Berhasil Diubah",
-          message: "Password Anda telah berhasil diubah",
-          type: NotificationType.success,
+          title: "OTP Kadaluarsa",
+          message: "Silakan minta kode OTP baru",
+          type: NotificationType.warning,
         );
-      }
-
-      await Future.delayed(const Duration(seconds: 2));
-
-      if (mounted) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const LoginPage()),
-          (route) => false,
-        );
-      }
-    } else {
-      if (mounted) {
+      } else {
         showTopNotification(
           context,
           title: AppStrings.error,
-          message: authProvider.errorMessage ?? AppStrings.unknownError,
+          message: error,
           type: NotificationType.error,
         );
       }

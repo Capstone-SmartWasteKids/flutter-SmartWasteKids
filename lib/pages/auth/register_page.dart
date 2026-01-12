@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:lottie/lottie.dart';
 import 'package:smartwaste/constants/app_constants.dart';
 import 'package:smartwaste/pages/auth/login_page.dart';
+import 'package:smartwaste/pages/home/homepage.dart';
 import 'package:smartwaste/providers/auth_provider.dart';
 import 'package:smartwaste/widgets/custom_button.dart';
 import 'package:smartwaste/widgets/custom_input.dart';
@@ -62,7 +63,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
       if (mounted) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const LoginPage()),
+          MaterialPageRoute(builder: (_) => const Homepage()),
         );
       }
     } else {
