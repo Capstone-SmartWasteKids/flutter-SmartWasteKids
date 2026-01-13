@@ -11,7 +11,6 @@ import 'package:smartwaste/widgets/notification_widget.dart';
 class ResetPasswordPage extends StatefulWidget {
   final String email;
 
-  // FIX 1: Gunakan 'super.key' untuk sintaks Dart modern.
   const ResetPasswordPage({
     super.key,
     required this.email,
@@ -36,11 +35,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     super.dispose();
   }
 
+  /// Menangani proses reset password.
   Future<void> _resetPassword() async {
+    // 1. Validasi form terlebih dahulu
     if (!_formKey.currentState!.validate()) return;
 
+    // 2. Validasi kesamaan password di UI untuk feedback langsung
     if (_passwordController.text != _confirmPasswordController.text) {
-      // FIX 2: Tambahkan pemeriksaan 'mounted' untuk mencegah error.
       if (mounted) {
         showTopNotification(
           context,
@@ -52,18 +53,47 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       return;
     }
 
+    // 3. Dapatkan instance AuthProvider
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
+    // 4. Bersihkan error sebelumnya
+    authProvider.clearError();
+
+    // 5. Panggil metode resetPassword dari provider
     final success = await authProvider.resetPassword(
-      email: widget.email,
-      otpCode: _otpController.text,
-      newPassword: _passwordController.text,
+      email: widget.email.trim().toLowerCase(),
+      otp: _otpController.text.trim(), // PERBAIKAN: Gunakan parameter 'otp'
+      newPassword: _passwordController.text.trim(),
     );
 
-    if (!success) {
-      final error = authProvider.errorMessage ?? "";
+    // 6. Tangani hasil dari proses reset password
+    if (!mounted) return;
 
-      if (error.contains("kadaluarsa")) {
+    if (success) {
+      // Reset password berhasil
+      showTopNotification(
+        context,
+        title: "Berhasil",
+        message: "Password Anda telah berhasil direset",
+        type: NotificationType.success,
+      );
+
+      // Tunggu sebentar agar notifikasi terlihat
+      await Future.delayed(const Duration(seconds: 2));
+
+      // Navigasi kembali ke halaman login dan ganti seluruh stack
+      if (mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginPage()),
+          (Route<dynamic> route) => false,
+        );
+      }
+    } else {
+      // Jika reset gagal, tampilkan pesan error dari AuthProvider
+      final error = authProvider.errorMessage ?? "Terjadi kesalahan";
+
+      // Tampilkan notifikasi yang berbeda jika OTP kadaluarsa
+      if (error.toLowerCase().contains("kadaluarsa")) {
         showTopNotification(
           context,
           title: "OTP Kadaluarsa",
@@ -113,7 +143,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                           Container(
                             width: 200,
                             height: 200,
-                            // FIX 4: Ganti withOpacity dengan withValues(alpha: ...)
                             decoration: BoxDecoration(
                               color: AppColors.white.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
@@ -218,7 +247,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                         builder: (context, authProvider, child) {
                           return CustomButton(
                             text: "Reset Password",
-                            onPressed: _resetPassword,
+                            onPressed:
+                                authProvider.isLoading ? null : _resetPassword,
                             isLoading: authProvider.isLoading,
                           );
                         },

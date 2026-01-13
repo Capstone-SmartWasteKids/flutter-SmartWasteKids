@@ -1,193 +1,119 @@
-import 'dart:async';
 import 'dart:io';
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:camera/camera.dart';
-import 'package:lottie/lottie.dart';
-import 'package:permission_handler/permission_handler.dart';
-
 import 'package:smartwaste/constants/app_constants.dart';
-import 'package:smartwaste/models/waste_item_model.dart';
-import 'package:smartwaste/models/bin_model.dart';
-import 'package:smartwaste/providers/user_provider.dart';
-import 'package:smartwaste/providers/achievement_provider.dart';
-import 'package:smartwaste/service/waste_detection_service.dart';
-import 'package:smartwaste/widgets/custom_button.dart';
+import 'package:smartwaste/pages/detect/waste_description_page.dart';
+import 'package:smartwaste/providers/waste_provider.dart';
 import 'package:smartwaste/widgets/notification_widget.dart';
 
-class ArModePage extends StatefulWidget {
-  const ArModePage({super.key});
+/// Halaman Mode Augmented Reality (AR) simulasi.
+/// Halaman ini menempatkan UI overlay di atas tampilan kamera biasa.
+/// Menggunakan kamera standar dengan UI yang menyerupai AR.
+class ARModePage extends StatefulWidget {
+  const ARModePage({super.key});
 
   @override
-  State<ArModePage> createState() => _ArModePageState();
+  State<ARModePage> createState() => _ARModePageState();
 }
 
-class _ArModePageState extends State<ArModePage> {
-  CameraController? _cameraController;
+class _ARModePageState extends State<ARModePage> {
+  late CameraController _cameraController;
+  late Future<void> _initializeControllerFuture;
   bool _isCameraInitialized = false;
-  bool _isDetecting = false;
-
-  WasteDetectionService? _detectionService;
-
-  Map<String, dynamic>? _lastDetectionResult;
-  bool _isResultVisible = false;
+  bool _isScanning = false;
 
   @override
   void initState() {
     super.initState();
-    _initializeServices();
+    // Dapatkan daftar kamera yang tersedia
+    availableCameras().then((cameras) {
+      if (cameras.isNotEmpty) {
+        // Gunakan kamera belakang secara default
+        _cameraController = CameraController(
+          cameras.firstWhere(
+            (camera) => camera.lensDirection == CameraLensDirection.back,
+            orElse: () => cameras.first,
+          ),
+          ResolutionPreset.high,
+        );
+        _initializeControllerFuture = _cameraController.initialize();
+        if (mounted) {
+          setState(() {
+            _isCameraInitialized = true;
+          });
+        }
+      }
+    });
   }
 
   @override
   void dispose() {
-    _cameraController?.dispose();
-    _detectionService?.dispose();
+    _cameraController.dispose();
     super.dispose();
   }
 
-  // ================= INITIALIZATION =================
+  /// Mengambil gambar dari kamera dan mengirimkannya ke backend untuk prediksi.
+  Future<void> _onScanButtonPressed() async {
+    if (_isScanning) return;
 
-  Future<void> _initializeServices() async {
-    await _initializeCamera();
-    _detectionService = WasteDetectionService();
-  }
-
-  Future<void> _initializeCamera() async {
-    final permission = await Permission.camera.request();
-    if (!permission.isGranted) {
-      _showNotification(
-        "Izin Diperlukan",
-        "Aplikasi memerlukan izin kamera untuk mode AR.",
-        NotificationType.warning,
-      );
-      return;
-    }
+    setState(() {
+      _isScanning = true;
+    });
 
     try {
-      final cameras = await availableCameras();
-      if (cameras.isEmpty) return;
+      // 1. Ambil gambar dari kamera
+      final XFile imageFile = await _cameraController.takePicture();
 
-      _cameraController = CameraController(
-        cameras.first,
-        ResolutionPreset.high,
-        enableAudio: false,
-      );
+      // 2. Convert XFile to File
+      final file = File(imageFile.path);
 
-      await _cameraController!.initialize();
-      if (mounted) setState(() => _isCameraInitialized = true);
-    } catch (e) {
-      _showNotification(
-        "Error Kamera",
-        "Gagal menginisialisasi kamera.",
-        NotificationType.error,
-      );
-    }
-  }
+      // 3. Kirim gambar ke WasteProvider untuk prediksi
+      final wasteProvider = Provider.of<WasteProvider>(context, listen: false);
+      final success = await wasteProvider.predictWaste(file);
 
-  // ================= DETECTION =================
+      if (mounted) {
+        setState(() {
+          _isScanning = false;
+        });
 
-  Future<void> _captureAndDetect() async {
-    if (_isDetecting ||
-        _cameraController == null ||
-        !_cameraController!.value.isInitialized ||
-        _detectionService == null) {
-      return;
-    }
-
-    setState(() => _isDetecting = true);
-
-    try {
-      final image = await _cameraController!.takePicture();
-      final result = await _detectionService!.runInference(File(image.path));
-
-      if (result['confidence'] >= 0.7) {
-        final wasteItem = result['wasteDetails'] as WasteItem?;
-        if (wasteItem != null) {
-          await _processDetectionResult(wasteItem);
+        if (success && wasteProvider.predictionResult != null) {
+          // 4. Navigasi ke halaman deskripsi jika berhasil
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => WasteDescriptionPage(
+                imageData: wasteProvider.predictionResult!,
+                imageFile: imageFile,
+              ),
+            ),
+          );
+        } else {
+          // 5. Tampilkan notifikasi error jika gagal
+          showTopNotification(
+            context,
+            title: "Scan Gagal",
+            message: wasteProvider.errorMessage.isNotEmpty
+                ? wasteProvider.errorMessage
+                : 'Terjadi kesalahan.',
+            type: NotificationType.error,
+          );
         }
       }
     } catch (e) {
-      _showNotification(
-        "Error Deteksi",
-        "Gagal mendeteksi sampah.",
-        NotificationType.error,
-      );
-    } finally {
-      if (mounted) setState(() => _isDetecting = false);
-    }
-  }
-
-  Future<void> _processDetectionResult(WasteItem wasteItem) async {
-    final userProvider = Provider.of<UserProvider>(context, listen: false);
-    final correctBin = userProvider.getBinByCategory(wasteItem.categoryId ?? 0);
-
-    setState(() {
-      _lastDetectionResult = {
-        'wasteItem': wasteItem,
-        'correctBin': correctBin,
-      };
-      _isResultVisible = true;
-    });
-
-    Timer(const Duration(seconds: 5), () {
       if (mounted) {
         setState(() {
-          _isResultVisible = false;
-          _lastDetectionResult = null;
+          _isScanning = false;
         });
+        showTopNotification(
+          context,
+          title: "Error",
+          message: "Gagal memindai: $e",
+          type: NotificationType.error,
+        );
       }
-    });
-  }
-
-  // ================= ACTIVITY =================
-
-  Future<void> _logActivity() async {
-    if (_lastDetectionResult == null) return;
-
-    final userProvider = Provider.of<UserProvider>(context, listen: false);
-    final achievementProvider =
-        Provider.of<AchievementProvider>(context, listen: false);
-
-    final wasteItem = _lastDetectionResult!['wasteItem'] as WasteItem;
-    final correctBin = _lastDetectionResult!['correctBin'] as Bin;
-
-    final success = await userProvider.logActivity(
-      wasteId: wasteItem.wasteId,
-      binId: correctBin.binId,
-      isCorrect: true,
-      pointsEarned: correctBin.basePoints,
-    );
-
-    if (success) {
-      _showNotification(
-        "Berhasil",
-        "+${correctBin.basePoints} poin didapatkan!",
-        NotificationType.success,
-      );
-      await achievementProvider
-          .checkAndUnlockAchievements(userProvider.userActivities);
-    } else {
-      _showNotification(
-        "Error",
-        userProvider.errorMessage ?? "Gagal menyimpan aktivitas.",
-        NotificationType.error,
-      );
     }
   }
-
-  // ================= UI HELPERS =================
-
-  void _showNotification(String title, String message, NotificationType type) {
-    if (!mounted) return;
-    showTopNotification(
-      context,
-      title: title,
-      message: message,
-      type: type,
-    );
-  }
-
-  // ================= UI =================
 
   @override
   Widget build(BuildContext context) {
@@ -195,51 +121,43 @@ class _ArModePageState extends State<ArModePage> {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          _buildCameraPreview(),
-          _buildOverlayUI(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCameraPreview() {
-    if (!_isCameraInitialized || _cameraController == null) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.white),
-      );
-    }
-
-    final size = MediaQuery.of(context).size;
-    final deviceRatio = size.width / size.height;
-
-    return Center(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: size.width,
-          height: size.width / _cameraController!.value.aspectRatio,
-          child: CameraPreview(_cameraController!),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildOverlayUI() {
-    return SafeArea(
-      child: Column(
-        children: [
-          _buildHeader(),
-          Expanded(
-            child: Center(
-              child: !_isResultVisible
-                  ? Lottie.asset(
-                      'assets/animations/Scan Matrix.json',
-                      width: 250,
-                    )
-                  : _buildDetectionResultCard(),
-            ),
+          // Preview Kamera
+          FutureBuilder<void>(
+            future: _initializeControllerFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.done) {
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Text('Error: ${snapshot.error}'),
+                  );
+                }
+                return CameraPreview(_cameraController);
+              } else {
+                return const Center(child: CircularProgressIndicator());
+              }
+            },
           ),
-          _buildBottomPanel(),
+
+          // Overlay UI
+          if (_isCameraInitialized)
+            SafeArea(
+              child: Column(
+                children: [
+                  // Header
+                  _buildHeader(),
+
+                  const Spacer(),
+
+                  // Viewfinder dan Indikator Scan
+                  _buildViewfinder(),
+
+                  const Spacer(),
+
+                  // Tombol Scan
+                  _buildScanButton(),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -247,12 +165,12 @@ class _ArModePageState extends State<ArModePage> {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16.0),
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.arrow_back, color: AppColors.white),
             onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back, color: AppColors.white),
           ),
           const Spacer(),
           Text(
@@ -260,50 +178,137 @@ class _ArModePageState extends State<ArModePage> {
             style: AppTextStyles.heading2.copyWith(color: AppColors.white),
           ),
           const Spacer(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDetectionResultCard() {
-    final wasteItem = _lastDetectionResult!['wasteItem'] as WasteItem;
-    final correctBin = _lastDetectionResult!['correctBin'] as Bin;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(wasteItem.wasteName, style: AppTextStyles.heading3),
-          const SizedBox(height: 8),
-          Text("Buang ke: ${correctBin.binType}", style: AppTextStyles.body2),
-          const SizedBox(height: 12),
-          CustomButton(
-            text: "Simpan +${correctBin.basePoints} Poin",
-            onPressed: _logActivity,
+          IconButton(
+            onPressed: () {
+              // TODO: Tambahkan bantuan atau informasi tentang AR
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content:
+                      Text('Arahkan kamera ke sampah dan tekan tombol scan.'),
+                  backgroundColor: AppColors.accentYellow,
+                ),
+              );
+            },
+            icon: const Icon(Icons.info_outline, color: AppColors.white),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBottomPanel() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-      ),
-      child: CustomButton(
-        text: "Deteksi Sekarang",
-        onPressed: _captureAndDetect,
-        isLoading: _isDetecting,
+  Widget _buildViewfinder() {
+    return Center(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Sudut viewfinder (sama seperti sebelumnya)
+          SizedBox(
+            width: 250,
+            height: 250,
+            child: CustomPaint(
+              painter: ARViewfinderPainter(),
+            ),
+          ),
+          // Indikator Scan Animasi
+          if (_isScanning)
+            Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.accentYellow, width: 4),
+                borderRadius: BorderRadius.circular(110),
+              ),
+              child: const Center(
+                child: CircularProgressIndicator(
+                  color: AppColors.accentYellow,
+                  strokeWidth: 4,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
+
+  Widget _buildScanButton() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 30.0),
+      child: GestureDetector(
+        onTap: _isScanning ? null : _onScanButtonPressed,
+        child: Container(
+          width: 80,
+          height: 80,
+          decoration: BoxDecoration(
+            color: _isScanning ? AppColors.grey : AppColors.white,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.3),
+                blurRadius: 10,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Icon(
+            Icons.radar,
+            color: _isScanning ? Colors.white : AppColors.primaryGreen,
+            size: 40,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// CustomPainter untuk menggambar viewfinder bergaya AR.
+/// (Tidak berubah dari versi simulasi)
+class ARViewfinderPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.white
+      ..strokeWidth = 3.0
+      ..style = PaintingStyle.stroke;
+
+    final cornerLength = 30.0;
+
+    // Sudut kiri atas
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, cornerLength)
+        ..lineTo(0, 0)
+        ..lineTo(cornerLength, 0),
+      paint,
+    );
+
+    // Sudut kanan atas
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width - cornerLength, 0)
+        ..lineTo(size.width, 0)
+        ..lineTo(size.width, cornerLength),
+      paint,
+    );
+
+    // Sudut kiri bawah
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, size.height - cornerLength)
+        ..lineTo(0, size.height)
+        ..lineTo(cornerLength, size.height),
+      paint,
+    );
+
+    // Sudut kanan bawah
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width - cornerLength, size.height)
+        ..lineTo(size.width, size.height)
+        ..lineTo(size.width, size.height - cornerLength),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

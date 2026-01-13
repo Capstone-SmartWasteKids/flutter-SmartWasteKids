@@ -9,7 +9,6 @@ import 'package:smartwaste/widgets/custom_input.dart';
 import 'package:smartwaste/widgets/notification_widget.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
-  // FIX 1: Gunakan 'super.key' untuk sintaks Dart modern yang lebih ringkas.
   const ForgotPasswordPage({super.key});
 
   @override
@@ -26,28 +25,35 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     super.dispose();
   }
 
+  /// Menangani pengiriman kode OTP reset password.
   Future<void> _sendResetCode() async {
+    // 1. Validasi form
     if (!_formKey.currentState!.validate()) return;
 
+    // 2. Dapatkan instance AuthProvider
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
+    // 3. Bersihkan error sebelumnya
+    authProvider.clearError();
+
+    // 4. Panggil metode forgotPassword dari provider
     final success = await authProvider.forgotPassword(
       email: _emailController.text,
     );
 
-    if (success) {
-      // FIX 2: Tambahkan pemeriksaan 'mounted' untuk mencegah error.
-      if (mounted) {
-        showTopNotification(
-          context,
-          title: "Kode OTP Terkirim",
-          message: "Kode OTP telah dikirim ke email Anda",
-          type: NotificationType.success,
-        );
-      }
+    // 5. Tangani hasil
+    if (success && mounted) {
+      showTopNotification(
+        context,
+        title: "Kode OTP Terkirim",
+        message: "Kode OTP telah dikirim ke email Anda",
+        type: NotificationType.success,
+      );
 
+      // Tunggu sebentar agar notifikasi terlihat
       await Future.delayed(const Duration(seconds: 2));
 
+      // Navigasi ke halaman reset password
       if (mounted) {
         Navigator.of(context).push(
           MaterialPageRoute(
@@ -56,11 +62,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         );
       }
     } else {
+      // Jika gagal, tampilkan pesan error
       if (mounted) {
         showTopNotification(
           context,
           title: AppStrings.error,
-          message: authProvider.errorMessage ?? AppStrings.unknownError,
+          message: authProvider.errorMessage,
           type: NotificationType.error,
         );
       }
@@ -99,7 +106,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           Container(
                             width: 200,
                             height: 200,
-                            // FIX 3: Ganti withOpacity dengan withValues(alpha: ...)
                             decoration: BoxDecoration(
                               color: AppColors.white.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
@@ -171,7 +177,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         builder: (context, authProvider, child) {
                           return CustomButton(
                             text: "Kirim Kode",
-                            onPressed: _sendResetCode,
+                            onPressed: authProvider.isLoading ? null : _sendResetCode,
                             isLoading: authProvider.isLoading,
                           );
                         },

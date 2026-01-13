@@ -4,14 +4,13 @@ import 'package:lottie/lottie.dart';
 import 'package:smartwaste/constants/app_constants.dart';
 import 'package:smartwaste/pages/auth/register_page.dart';
 import 'package:smartwaste/pages/auth/forgot_password_page.dart';
-import 'package:smartwaste/pages/home/homepage.dart';
 import 'package:smartwaste/providers/auth_provider.dart';
 import 'package:smartwaste/widgets/custom_button.dart';
 import 'package:smartwaste/widgets/custom_input.dart';
 import 'package:smartwaste/widgets/notification_widget.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({Key? key}) : super(key: key);
+  const LoginPage({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -29,54 +28,71 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+  /// Menangani proses login dengan username dan password.
   Future<void> _login() async {
+    // 1. Validasi form terlebih dahulu
     if (!_formKey.currentState!.validate()) return;
 
+    // 2. Dapatkan instance AuthProvider tanpa mendengarkan perubahan (listen: false)
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
+    // 3. Bersihkan error sebelumnya
+    authProvider.clearError();
+
+    // 4. Panggil metode login dari AuthProvider
     final success = await authProvider.login(
       username: _usernameController.text,
       password: _passwordController.text,
     );
 
+    // 5. Tangani hasil dari proses login
     if (success) {
       final user = authProvider.user;
-      if (user != null) {
+      if (user != null && mounted) {
+        // Tampilkan notifikasi sukses
         showTopSuccessNotification(context, nama: user.namaLengkap);
+
+        // Tunggu sebentar agar notifikasi terlihat
         await Future.delayed(const Duration(seconds: 2));
 
+        // Navigasi ke halaman utama dan ganti seluruh stack
         if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const Homepage()),
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            '/home', // Gunakan rute bernama
+            (Route<dynamic> route) => false,
           );
         }
       }
     } else {
+      // Jika login gagal, tampilkan pesan error dari AuthProvider
       if (mounted) {
         showTopNotification(
           context,
           title: AppStrings.loginFailed,
-          message: authProvider.errorMessage ?? AppStrings.unknownError,
+          message: authProvider.errorMessage,
           type: NotificationType.error,
         );
       }
     }
   }
 
+  /// Menangani proses login dengan Google.
   Future<void> _loginWithGoogle() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    authProvider.clearError();
 
     final success = await authProvider.loginWithGoogle();
 
-    if (success) {
+    if (success && mounted) {
       final user = authProvider.user;
       if (user != null) {
         showTopSuccessNotification(context, nama: user.namaLengkap);
         await Future.delayed(const Duration(seconds: 2));
 
         if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const Homepage()),
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            '/home',
+            (Route<dynamic> route) => false,
           );
         }
       }
@@ -85,24 +101,12 @@ class _LoginPageState extends State<LoginPage> {
         showTopNotification(
           context,
           title: AppStrings.loginFailed,
-          message: authProvider.errorMessage ?? AppStrings.unknownError,
+          message: authProvider.errorMessage,
           type: NotificationType.error,
         );
       }
     }
   }
-
-
-
-
-
-
-
-
-
-
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +141,7 @@ class _LoginPageState extends State<LoginPage> {
                             width: 200,
                             height: 30,
                             decoration: BoxDecoration(
-                              color: AppColors.white.withOpacity(0.2),
+                              color: AppColors.white.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -234,7 +238,8 @@ class _LoginPageState extends State<LoginPage> {
                         builder: (context, authProvider, child) {
                           return CustomButton(
                             text: AppStrings.login,
-                            onPressed: _login,
+                            onPressed:
+                                authProvider.isLoading ? null : () => _login(),
                             isLoading: authProvider.isLoading,
                           );
                         },
@@ -246,21 +251,21 @@ class _LoginPageState extends State<LoginPage> {
                         children: [
                           Expanded(
                             child: Divider(
-                                color: AppColors.white.withOpacity(0.5)),
+                                color: AppColors.white.withValues(alpha: 0.5)),
                           ),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             child: Text(
                               AppStrings.or,
                               style: TextStyle(
-                                color: AppColors.white.withOpacity(0.7),
+                                color: AppColors.white.withValues(alpha: 0.7),
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
                           Expanded(
                             child: Divider(
-                                color: AppColors.white.withOpacity(0.5)),
+                                color: AppColors.white.withValues(alpha: 0.5)),
                           ),
                         ],
                       ),
@@ -277,7 +282,7 @@ class _LoginPageState extends State<LoginPage> {
                               border: Border.all(color: AppColors.grey),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.2),
+                                  color: Colors.black.withValues(alpha: 0.2),
                                   blurRadius: 8,
                                   offset: const Offset(0, 4),
                                 ),
@@ -326,7 +331,7 @@ class _LoginPageState extends State<LoginPage> {
                           Text(
                             AppStrings.dontHaveAccount,
                             style: TextStyle(
-                              color: AppColors.white.withOpacity(0.8),
+                              color: AppColors.white.withValues(alpha: 0.8),
                               fontSize: 16,
                             ),
                           ),

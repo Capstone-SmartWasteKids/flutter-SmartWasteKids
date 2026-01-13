@@ -4,34 +4,33 @@ import 'package:lottie/lottie.dart';
 import 'package:smartwaste/constants/app_constants.dart';
 import 'package:smartwaste/models/achievement_model.dart';
 import 'package:smartwaste/providers/achievement_provider.dart';
-import 'package:smartwaste/widgets/loading_indicator.dart';
+import 'package:smartwaste/providers/auth_provider.dart';
 
+/// Halaman yang menampilkan semua pencapaian (achievements) yang bisa didapat pengguna.
+/// Setiap pencapaian akan menunjukkan statusnya: sudah dibuka atau terkunci.
 class AchievementPage extends StatefulWidget {
-  const AchievementPage({Key? key}) : super(key: key);
+  const AchievementPage({super.key});
 
   @override
   State<AchievementPage> createState() => _AchievementPageState();
 }
 
-class _AchievementPageState extends State<AchievementPage> with TickerProviderStateMixin {
-  late TabController _tabController;
-
+class _AchievementPageState extends State<AchievementPage> {
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-    
-    // Load achievements when the page is initialized
+    // Memuat data pencapaian saat halaman pertama kali dibuka
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<AchievementProvider>(context, listen: false).getAchievements();
-      Provider.of<AchievementProvider>(context, listen: false).getUserAchievements();
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final userId = authProvider.user?.idUsers.toString();
+      if (userId != null) {
+        // Muat semua pencapaian yang tersedia dan pencapaian user
+        Provider.of<AchievementProvider>(context, listen: false)
+            .fetchAchievements();
+        Provider.of<AchievementProvider>(context, listen: false)
+            .fetchUserAchievements(context);
+      }
     });
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
   }
 
   @override
@@ -46,342 +45,188 @@ class _AchievementPageState extends State<AchievementPage> with TickerProviderSt
           ),
         ),
         child: SafeArea(
-          child: Column(
-            children: [
-              // Header
-              Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: Row(
-                  children: [
-                    Text(
-                      "Pencapaian",
-                      style: AppTextStyles.heading2.copyWith(
-                        color: AppColors.white,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentYellow,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Consumer<AchievementProvider>(
-                        builder: (context, achievementProvider, child) {
-                          return Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.star,
-                                color: AppColors.primaryGreen,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                "${achievementProvider.getTotalPointsFromAchievements()}",
-                                style: AppTextStyles.body1.copyWith(
-                                  color: AppColors.primaryGreen,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ],
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header
+                Text(
+                  "Pencapaian Saya",
+                  style:
+                      AppTextStyles.heading1.copyWith(color: AppColors.white),
                 ),
-              ),
-              
-              // Tabs
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 20),
-                decoration: BoxDecoration(
-                  color: AppColors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: TabBar(
-                  controller: _tabController,
-                  indicator: BoxDecoration(
-                    color: AppColors.white.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(15),
+                const SizedBox(height: 10),
+                Text(
+                  "Selesaikan tantangan dan dapatkan penghargaan!",
+                  style: AppTextStyles.body1.copyWith(
+                    color: AppColors.white.withValues(alpha: 0.8),
                   ),
-                  labelColor: AppColors.white,
-                  unselectedLabelColor: AppColors.white.withOpacity(0.7),
-                  labelStyle: AppTextStyles.body2.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                  tabs: const [
-                    Tab(text: "Semua"),
-                    Tab(text: "Tercapai"),
-                  ],
                 ),
-              ),
-              
-              const SizedBox(height: 20),
-              
-              // Tab Content
-              Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildAllAchievements(),
-                    _buildUnlockedAchievements(),
-                  ],
+                const SizedBox(height: 30),
+
+                // Daftar Pencapaian
+                Consumer<AchievementProvider>(
+                  builder: (context, provider, child) {
+                    // 1. State: Loading
+                    if (provider.isLoading) {
+                      return const Center(
+                        heightFactor: 10,
+                        child:
+                            CircularProgressIndicator(color: AppColors.white),
+                      );
+                    }
+
+                    // 2. State: Data Kosong
+                    if (provider.allAchievements.isEmpty) {
+                      return Center(
+                        heightFactor: 8,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Lottie.asset(
+                              'assets/animations/trophy.json',
+                              width: 200,
+                              repeat: false,
+                            ),
+                            const SizedBox(height: 20),
+                            Text(
+                              "Belum Ada Pencapaian",
+                              style: AppTextStyles.heading3.copyWith(
+                                color: AppColors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              "Pencapaian akan segera tersedia.",
+                              style: AppTextStyles.body2.copyWith(
+                                color: AppColors.white.withValues(alpha: 0.7),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    // 3. State: Ada Data
+                    // Buat Set dari ID pencapaian yang sudah dibuka untuk pencarian yang cepat
+                    final unlockedIds = provider.userAchievements
+                        .map((ua) => ua.idPenghargaan)
+                        .toSet();
+
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                        childAspectRatio: 3 / 4,
+                      ),
+                      itemCount: provider.allAchievements.length,
+                      itemBuilder: (context, index) {
+                        final achievement = provider.allAchievements[index];
+                        final isUnlocked =
+                            unlockedIds.contains(achievement.idPenghargaan);
+                        return _buildAchievementCard(achievement, isUnlocked);
+                      },
+                    );
+                  },
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildAllAchievements() {
-    return Consumer<AchievementProvider>(
-      builder: (context, achievementProvider, child) {
-        if (achievementProvider.isLoading) {
-          return const LoadingIndicator(message: "Memuat pencapaian...");
-        }
-        
-        final achievements = achievementProvider.achievements;
-        
-        if (achievements.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.emoji_events_outlined,
-                  color: AppColors.white.withOpacity(0.7),
-                  size: 60,
-                ),
-                const SizedBox(height: 15),
-                Text(
-                  "Belum ada pencapaian",
-                  style: AppTextStyles.body1.copyWith(
-                    color: AppColors.white.withOpacity(0.7),
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-        
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          itemCount: achievements.length,
-          itemBuilder: (context, index) {
-            final achievement = achievements[index];
-            return _buildAchievementCard(achievement);
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildUnlockedAchievements() {
-    return Consumer<AchievementProvider>(
-      builder: (context, achievementProvider, child) {
-        if (achievementProvider.isLoading) {
-          return const LoadingIndicator(message: "Memuat pencapaian...");
-        }
-        
-        final achievements = achievementProvider.userAchievements
-            .where((achievement) => achievement.isUnlocked)
-            .toList();
-        
-        if (achievements.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.lock_outline,
-                  color: AppColors.white.withOpacity(0.7),
-                  size: 60,
-                ),
-                const SizedBox(height: 15),
-                Text(
-                  "Belum ada pencapaian yang terbuka",
-                  style: AppTextStyles.body1.copyWith(
-                    color: AppColors.white.withOpacity(0.7),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  "Selesaikan lebih banyak aktivitas untuk membuka pencapaian",
-                  style: AppTextStyles.body2.copyWith(
-                    color: AppColors.white.withOpacity(0.7),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          );
-        }
-        
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          itemCount: achievements.length,
-          itemBuilder: (context, index) {
-            final achievement = achievements[index];
-            return _buildAchievementCard(achievement);
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildAchievementCard(Achievement achievement) {
-    final progress = achievement.currentProgress ?? 0;
-    final progressPercentage = achievement.targetCount > 0 
-        ? (progress / achievement.targetCount).clamp(0.0, 1.0)
-        : 0.0;
-    
+  /// Membangun kartu untuk setiap item pencapaian.
+  Widget _buildAchievementCard(Achievement achievement, bool isUnlocked) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 15),
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
-        color: achievement.isUnlocked 
-            ? AppColors.white.withOpacity(0.9)
-            : AppColors.white.withOpacity(0.5),
-        borderRadius: BorderRadius.circular(15),
+        color: isUnlocked
+            ? AppColors.white.withValues(alpha: 0.95)
+            : AppColors.white.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(16.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 5,
-            offset: const Offset(0, 3),
+            color: Colors.black.withValues(alpha: isUnlocked ? 0.1 : 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Badge Icon
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              color: achievement.isUnlocked 
-                  ? AppColors.accentYellow.withOpacity(0.3)
-                  : AppColors.grey.withOpacity(0.3),
-              shape: BoxShape.circle,
-            ),
-            child: achievement.isUnlocked
-                ? achievement.badgeAsset != null
-                    ? Image.asset(
-                        achievement.badgeAsset!,
-                        width: 40,
-                        height: 40,
-                      )
-                    : Icon(
-                        Icons.emoji_events,
-                        color: AppColors.accentYellow,
-                        size: 30,
-                      )
-                : Icon(
-                    Icons.lock,
-                    color: AppColors.grey,
-                    size: 30,
-                  ),
-          ),
-          
-          const SizedBox(width: 15),
-          
-          // Achievement Info
+          // Badge/Ikon Pencapaian
           Expanded(
+            flex: 3,
+            child: Container(
+              width: 70,
+              height: 70,
+              decoration: BoxDecoration(
+                color: isUnlocked
+                    ? AppColors.accentYellow.withValues(alpha: 0.2)
+                    : AppColors.grey.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: isUnlocked
+                  ? achievement.badgeAssets != null
+                      ? ClipOval(
+                          child: Image.network(
+                            achievement.badgeAssets!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Icon(
+                                Icons.emoji_events,
+                                color: AppColors.accentYellow,
+                                size: 40,
+                              );
+                            },
+                          ),
+                        )
+                      : Icon(
+                          Icons.emoji_events,
+                          color: AppColors.accentYellow,
+                          size: 40,
+                        )
+                  : Icon(
+                      Icons.lock,
+                      color: AppColors.grey,
+                      size: 40,
+                    ),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Judul dan Deskripsi
+          Expanded(
+            flex: 4,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  achievement.title,
-                  style: AppTextStyles.body1.copyWith(
-                    color: achievement.isUnlocked 
-                        ? AppColors.primaryGreen
-                        : AppColors.grey,
+                  achievement.judulPenghargaan,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.body2.copyWith(
+                    color: isUnlocked ? Colors.black87 : Colors.grey,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                if (achievement.description != null) ...[
-                  const SizedBox(height: 5),
-                  Text(
-                    achievement.description!,
-                    style: AppTextStyles.body2.copyWith(
-                      color: achievement.isUnlocked 
-                          ? AppColors.primaryGreen.withOpacity(0.8)
-                          : AppColors.grey.withOpacity(0.8),
-                    ),
+                const SizedBox(height: 4),
+                Text(
+                  "+${achievement.poinPenghargaan} Poin",
+                  style: AppTextStyles.body2.copyWith(
+                    color: isUnlocked ? AppColors.primaryGreen : Colors.grey,
+                    fontSize: 12,
                   ),
-                ],
-                const SizedBox(height: 10),
-                
-                // Progress Bar
-                if (!achievement.isUnlocked) ...[
-                  Container(
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: AppColors.grey.withOpacity(0.3),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: progressPercentage,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.accentYellow,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        "Progress: $progress/${achievement.targetCount}",
-                        style: AppTextStyles.body2.copyWith(
-                          color: AppColors.grey,
-                          fontSize: 12,
-                        ),
-                      ),
-                      Text(
-                        "${achievement.rewardPoints} poin",
-                        style: AppTextStyles.body2.copyWith(
-                          color: AppColors.accentYellow,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ] else ...[
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle,
-                        color: AppColors.success,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        "Tercapai",
-                        style: AppTextStyles.body2.copyWith(
-                          color: AppColors.success,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        "+${achievement.rewardPoints} poin",
-                        style: AppTextStyles.body2.copyWith(
-                          color: AppColors.accentYellow,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ],
             ),
           ),

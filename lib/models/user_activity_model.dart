@@ -1,51 +1,190 @@
 class UserActivity {
-  final int activityId;
-  final int userId;
-  final int? wasteId;
-  final String? wasteName;
-  final int? binId;
-  final String? binType;
-  final bool isCorrect;
-  final int pointsEarned;
-  final DateTime createdAt;
+  final int idAktivitas;
+  final int idUsers;
+  final int idSampah;
+  final String? namaSampah;
+  final int? idKategori;
+  final String? jenisSampah;
+  final DateTime waktuAktivitas;
 
   UserActivity({
-    required this.activityId,
-    required this.userId,
-    this.wasteId,
-    this.wasteName,
-    this.binId,
-    this.binType,
-    required this.isCorrect,
-    required this.pointsEarned,
-    required this.createdAt,
+    required this.idAktivitas,
+    required this.idUsers,
+    required this.idSampah,
+    this.namaSampah,
+    this.idKategori,
+    this.jenisSampah,
+    required this.waktuAktivitas,
   });
 
   factory UserActivity.fromJson(Map<String, dynamic> json) {
     return UserActivity(
-      activityId: json['activity_id'] ?? 0,
-      userId: json['user_id'] ?? 0,
-      wasteId: json['waste_id'],
-      wasteName: json['waste_name'],
-      binId: json['bin_id'],
-      binType: json['bin_type'],
-      isCorrect: json['is_correct'] ?? false,
-      pointsEarned: json['points_earned'] ?? 0,
-      createdAt: DateTime.parse(json['created_at'] ?? DateTime.now().toIso8601String()),
+      idAktivitas: json['id_aktivitas'] ?? 0,
+      idUsers: json['id_users'] ?? 0,
+      idSampah: json['id_sampah'] ?? 0,
+      namaSampah: json['nama_sampah'],
+      idKategori: json['id_kategori'],
+      jenisSampah: json['jenis_sampah'],
+      waktuAktivitas: DateTime.parse(
+          json['waktu_aktivitas'] ?? DateTime.now().toIso8601String()),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'activity_id': activityId,
-      'user_id': userId,
-      'waste_id': wasteId,
-      'waste_name': wasteName,
-      'bin_id': binId,
-      'bin_type': binType,
-      'is_correct': isCorrect,
-      'points_earned': pointsEarned,
-      'created_at': createdAt.toIso8601String(),
+      'id_aktivitas': idAktivitas,
+      'id_users': idUsers,
+      'id_sampah': idSampah,
+      'nama_sampah': namaSampah,
+      'id_kategori': idKategori,
+      'jenis_sampah': jenisSampah,
+      'waktu_aktivitas': waktuAktivitas.toIso8601String(),
+    };
+  }
+
+  // Metode copyWith untuk memperbarui objek UserActivity dengan nilai baru
+  UserActivity copyWith({
+    int? idAktivitas,
+    int? idUsers,
+    int? idSampah,
+    String? namaSampah,
+    int? idKategori,
+    String? jenisSampah,
+    DateTime? waktuAktivitas,
+  }) {
+    return UserActivity(
+      idAktivitas: idAktivitas ?? this.idAktivitas,
+      idUsers: idUsers ?? this.idUsers,
+      idSampah: idSampah ?? this.idSampah,
+      namaSampah: namaSampah ?? this.namaSampah,
+      idKategori: idKategori ?? this.idKategori,
+      jenisSampah: jenisSampah ?? this.jenisSampah,
+      waktuAktivitas: waktuAktivitas ?? this.waktuAktivitas,
+    );
+  }
+}
+
+// Model tambahan untuk history buang sampah
+class HistoryBuangSampah {
+  final int idHistory;
+  final int idUsers;
+  final int idSampah;
+  final int idKategori;
+  final int jumlah;
+  final DateTime tanggal;
+  final DateTime waktu;
+
+  HistoryBuangSampah({
+    required this.idHistory,
+    required this.idUsers,
+    required this.idSampah,
+    required this.idKategori,
+    required this.jumlah,
+    required this.tanggal,
+    required this.waktu,
+  });
+
+  factory HistoryBuangSampah.fromJson(Map<String, dynamic> json) {
+    return HistoryBuangSampah(
+      idHistory: json['id_history'] ?? 0,
+      idUsers: json['id_users'] ?? 0,
+      idSampah: json['id_sampah'] ?? 0,
+      idKategori: json['id_kategori'] ?? 0,
+      jumlah: json['jumlah'] ?? 1,
+      tanggal:
+          DateTime.parse(json['tanggal'] ?? DateTime.now().toIso8601String()),
+      waktu: DateTime.parse(json['waktu'] ?? DateTime.now().toIso8601String()),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id_history': idHistory,
+      'id_users': idUsers,
+      'id_sampah': idSampah,
+      'id_kategori': idKategori,
+      'jumlah': jumlah,
+      'tanggal': tanggal.toIso8601String(),
+      'waktu': waktu.toIso8601String(),
+    };
+  }
+
+  // Metode copyWith untuk memperbarui objek HistoryBuangSampah dengan nilai baru
+  HistoryBuangSampah copyWith({
+    int? idHistory,
+    int? idUsers,
+    int? idSampah,
+    int? idKategori,
+    int? jumlah,
+    DateTime? tanggal,
+    DateTime? waktu,
+  }) {
+    return HistoryBuangSampah(
+      idHistory: idHistory ?? this.idHistory,
+      idUsers: idUsers ?? this.idUsers,
+      idSampah: idSampah ?? this.idSampah,
+      idKategori: idKategori ?? this.idKategori,
+      jumlah: jumlah ?? this.jumlah,
+      tanggal: tanggal ?? this.tanggal,
+      waktu: waktu ?? this.waktu,
+    );
+  }
+}
+
+// Model gabungan untuk aktivitas dengan detail sampah
+class UserActivityWithDetails {
+  final int idAktivitas;
+  final int idUsers;
+  final int idSampah;
+  final String namaSampah;
+  final int idKategori;
+  final String jenisSampah;
+  final String? deskripsiSampah;
+  final String? manfaatSampah;
+  final String? gambarSampah;
+  final DateTime waktuAktivitas;
+
+  UserActivityWithDetails({
+    required this.idAktivitas,
+    required this.idUsers,
+    required this.idSampah,
+    required this.namaSampah,
+    required this.idKategori,
+    required this.jenisSampah,
+    this.deskripsiSampah,
+    this.manfaatSampah,
+    this.gambarSampah,
+    required this.waktuAktivitas,
+  });
+
+  factory UserActivityWithDetails.fromJson(Map<String, dynamic> json) {
+    return UserActivityWithDetails(
+      idAktivitas: json['id_aktivitas'] ?? 0,
+      idUsers: json['id_users'] ?? 0,
+      idSampah: json['id_sampah'] ?? 0,
+      namaSampah: json['nama_sampah'] ?? '',
+      idKategori: json['id_kategori'] ?? 0,
+      jenisSampah: json['jenis_sampah'] ?? '',
+      deskripsiSampah: json['deskripsi_sampah'],
+      manfaatSampah: json['manfaat_sampah'],
+      gambarSampah: json['gambar'],
+      waktuAktivitas: DateTime.parse(
+          json['waktu_aktivitas'] ?? DateTime.now().toIso8601String()),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id_aktivitas': idAktivitas,
+      'id_users': idUsers,
+      'id_sampah': idSampah,
+      'nama_sampah': namaSampah,
+      'id_kategori': idKategori,
+      'jenis_sampah': jenisSampah,
+      'deskripsi_sampah': deskripsiSampah,
+      'manfaat_sampah': manfaatSampah,
+      'gambar': gambarSampah,
+      'waktu_aktivitas': waktuAktivitas.toIso8601String(),
     };
   }
 }

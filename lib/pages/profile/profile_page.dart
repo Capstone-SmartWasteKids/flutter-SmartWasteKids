@@ -5,11 +5,12 @@ import 'package:smartwaste/constants/app_constants.dart';
 import 'package:smartwaste/pages/profile/profile_edit_page.dart';
 import 'package:smartwaste/pages/auth/login_page.dart';
 import 'package:smartwaste/providers/auth_provider.dart';
-import 'package:smartwaste/providers/user_provider.dart';
+import 'package:smartwaste/providers/activity_provider.dart'; // Ganti UserProvider
+import 'package:smartwaste/models/user_activity_model.dart';
 import 'package:smartwaste/widgets/custom_button.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({Key? key}) : super(key: key);
+  const ProfilePage({super.key});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -21,22 +22,27 @@ class _ProfilePageState extends State<ProfilePage> {
     super.initState();
     // Load user activities when the page is initialized
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<UserProvider>(context, listen: false).getUserActivities();
+      final userId = Provider.of<AuthProvider>(context, listen: false)
+          .user
+          ?.idUsers
+          .toString();
+      if (userId != null) {
+        // Gunakan ActivityProvider untuk mengambil aktivitas
+        Provider.of<ActivityProvider>(context, listen: false)
+            .fetchUserActivities(context);
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final user = Provider.of<AuthProvider>(context).user;
-    final userProvider = Provider.of<UserProvider>(context);
-    final userActivities = userProvider.userActivities;
-    
-    // Calculate statistics
+    final activityProvider = Provider.of<ActivityProvider>(context);
+    final userActivities = activityProvider.userActivities;
+
+    // PERBAIKAN: Statistik disesuaikan dengan data baru
     final totalActivities = userActivities.length;
-    final correctActivities = userActivities.where((activity) => activity.isCorrect).length;
-    final accuracy = totalActivities > 0 ? (correctActivities / totalActivities * 100).round() : 0;
-    final totalPoints = userActivities.fold(0, (sum, activity) => sum + activity.pointsEarned);
-    
+
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -65,7 +71,8 @@ class _ProfilePageState extends State<ProfilePage> {
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const ProfileEditPage()),
+                          MaterialPageRoute(
+                              builder: (_) => const ProfileEditPage()),
                         );
                       },
                       icon: const Icon(
@@ -76,19 +83,18 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ],
                 ),
-                
                 const SizedBox(height: 30),
-                
+
                 // Profile Card
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AppColors.white.withOpacity(0.9),
+                    color: AppColors.white.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.2),
+                        color: Colors.black.withValues(alpha: 0.2),
                         blurRadius: 10,
                         offset: const Offset(0, 5),
                       ),
@@ -101,26 +107,37 @@ class _ProfilePageState extends State<ProfilePage> {
                         width: 100,
                         height: 100,
                         decoration: BoxDecoration(
-                          color: AppColors.primaryGreen.withOpacity(0.2),
+                          color: AppColors.primaryGreen.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
-                          Icons.person,
-                          color: AppColors.primaryGreen,
-                          size: 50,
-                        ),
+                        // PERBAIKAN: Tampilkan foto profil jika ada
+                        child: user?.fotoProfile != null
+                            ? ClipOval(
+                                child: Image.network(
+                                  user!.fotoProfile!,
+                                  width: 100,
+                                  height: 100,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Icon(Icons.person,
+                                        color: AppColors.primaryGreen,
+                                        size: 50);
+                                  },
+                                ),
+                              )
+                            : Icon(
+                                Icons.person,
+                                color: AppColors.primaryGreen,
+                                size: 50,
+                              ),
                       ),
-                      
                       const SizedBox(height: 15),
-                      
                       // Name
                       Text(
                         user?.namaLengkap ?? "User",
                         style: AppTextStyles.heading2,
                       ),
-                      
                       const SizedBox(height: 5),
-                      
                       // Email
                       Text(
                         user?.email ?? "",
@@ -128,41 +145,39 @@ class _ProfilePageState extends State<ProfilePage> {
                           color: AppColors.grey,
                         ),
                       ),
-                      
                       const SizedBox(height: 15),
-                      
-                      // Level and Points
+                      // Level and Role
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
                           _buildStatCard(
                             title: "Level",
-                            value: user?.level ?? "Pemula",
+                            value: user?.getLevelName() ??
+                                "Pemula", // Gunakan helper method
                             icon: Icons.star,
                           ),
                           _buildStatCard(
-                            title: "Poin",
-                            value: "${user?.currentPoints ?? 0}",
-                            icon: Icons.emoji_events,
+                            title: "Peran",
+                            value: user?.role ?? "users", // Tampilkan role
+                            icon: Icons.admin_panel_settings,
                           ),
                         ],
                       ),
                     ],
                   ),
                 ),
-                
                 const SizedBox(height: 30),
-                
+
                 // Statistics Card
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AppColors.white.withOpacity(0.9),
+                    color: AppColors.white.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.2),
+                        color: Colors.black.withValues(alpha: 0.2),
                         blurRadius: 10,
                         offset: const Offset(0, 5),
                       ),
@@ -175,59 +190,36 @@ class _ProfilePageState extends State<ProfilePage> {
                         "Statistik",
                         style: AppTextStyles.heading3,
                       ),
-                      
                       const SizedBox(height: 20),
-                      
-                      // Stats
+                      // PERBAIKAN: Statistik disederhanakan
                       _buildStatRow(
-                        title: "Total Deteksi",
+                        title: "Total Aktivitas",
                         value: "$totalActivities",
-                        icon: Icons.camera_alt,
+                        icon: Icons.history,
                         color: AppColors.primaryGreen,
                       ),
-                      
                       const SizedBox(height: 15),
-                      
                       _buildStatRow(
-                        title: "Deteksi Benar",
-                        value: "$correctActivities",
-                        icon: Icons.check_circle,
-                        color: AppColors.success,
-                      ),
-                      
-                      const SizedBox(height: 15),
-                      
-                      _buildStatRow(
-                        title: "Akurasi",
-                        value: "$accuracy%",
-                        icon: Icons.pie_chart,
-                        color: accuracy >= 70 ? AppColors.success : AppColors.warning,
-                      ),
-                      
-                      const SizedBox(height: 15),
-                      
-                      _buildStatRow(
-                        title: "Total Poin",
-                        value: "$totalPoints",
-                        icon: Icons.star,
+                        title: "Level Saat Ini",
+                        value: "Lv. ${user?.currentLevel ?? 1}",
+                        icon: Icons.emoji_events,
                         color: AppColors.accentYellow,
                       ),
                     ],
                   ),
                 ),
-                
                 const SizedBox(height: 30),
-                
+
                 // Recent Activities
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AppColors.white.withOpacity(0.9),
+                    color: AppColors.white.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.2),
+                        color: Colors.black.withValues(alpha: 0.2),
                         blurRadius: 10,
                         offset: const Offset(0, 5),
                       ),
@@ -257,45 +249,47 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         ],
                       ),
-                      
                       const SizedBox(height: 15),
-                      
-                      userActivities.isEmpty
-                          ? Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                color: AppColors.grey.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                              child: Column(
-                                children: [
-                                  Icon(
-                                    Icons.history,
-                                    color: AppColors.grey,
-                                    size: 40,
+                      activityProvider.isLoading
+                          ? const Center(child: CircularProgressIndicator())
+                          : userActivities.isEmpty
+                              ? Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(20),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        AppColors.grey.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(15),
                                   ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    "Belum ada aktivitas",
-                                    style: AppTextStyles.body2.copyWith(
-                                      color: AppColors.grey,
-                                    ),
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        Icons.history,
+                                        color: AppColors.grey,
+                                        size: 40,
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        "Belum ada aktivitas",
+                                        style: AppTextStyles.body2.copyWith(
+                                          color: AppColors.grey,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            )
-                          : Column(
-                              children: userActivities.take(3).map((activity) {
-                                return _buildActivityItem(activity);
-                              }).toList(),
-                            ),
+                                )
+                              : Column(
+                                  // PERBAIKAN: Gunakan model baru
+                                  children:
+                                      userActivities.take(3).map((activity) {
+                                    return _buildActivityItem(activity);
+                                  }).toList(),
+                                ),
                     ],
                   ),
                 ),
-                
                 const SizedBox(height: 30),
-                
+
                 // Logout Button
                 CustomButton(
                   text: "Keluar",
@@ -304,7 +298,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   },
                   backgroundColor: AppColors.error,
                 ),
-                
                 const SizedBox(height: 20),
               ],
             ),
@@ -322,7 +315,7 @@ class _ProfilePageState extends State<ProfilePage> {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: AppColors.primaryGreen.withOpacity(0.1),
+        color: AppColors.primaryGreen.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(15),
       ),
       child: Column(
@@ -342,7 +335,7 @@ class _ProfilePageState extends State<ProfilePage> {
           Text(
             title,
             style: AppTextStyles.body2.copyWith(
-              color: AppColors.primaryGreen.withOpacity(0.8),
+              color: AppColors.primaryGreen.withValues(alpha: 0.8),
             ),
           ),
         ],
@@ -362,7 +355,7 @@ class _ProfilePageState extends State<ProfilePage> {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.2),
+            color: color.withValues(alpha: 0.2),
             shape: BoxShape.circle,
           ),
           child: Icon(
@@ -389,12 +382,13 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildActivityItem(activity) {
+  // PERBAIKAN: Perbarui untuk menggunakan model UserActivityWithDetails
+  Widget _buildActivityItem(UserActivityWithDetails activity) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: AppColors.grey.withOpacity(0.1),
+        color: AppColors.grey.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(15),
       ),
       child: Row(
@@ -403,14 +397,24 @@ class _ProfilePageState extends State<ProfilePage> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: activity.isCorrect ? AppColors.success : AppColors.error,
+              color: AppColors.primaryGreen.withValues(alpha: 0.7),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              activity.isCorrect ? Icons.check : Icons.close,
-              color: AppColors.white,
-              size: 20,
-            ),
+            // PERBAIKAN: Tampilkan gambar sampah jika ada
+            child: activity.gambarSampah != null
+                ? ClipOval(
+                    child: Image.network(
+                      activity.gambarSampah!,
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Icon(Icons.delete,
+                            color: AppColors.white, size: 20);
+                      },
+                    ),
+                  )
+                : Icon(Icons.delete, color: AppColors.white, size: 20),
           ),
           const SizedBox(width: 15),
           Expanded(
@@ -418,13 +422,13 @@ class _ProfilePageState extends State<ProfilePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  activity.wasteName ?? "Sampah tidak diketahui",
+                  activity.namaSampah, // PERBAIKAN: Gunakan field baru
                   style: AppTextStyles.body2.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
-                  "${activity.binType ?? "Tempat sampah"} - ${activity.pointsEarned} poin",
+                  activity.jenisSampah, // PERBAIKAN: Gunakan field baru
                   style: AppTextStyles.body2.copyWith(
                     color: AppColors.grey,
                     fontSize: 12,
@@ -434,7 +438,8 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           Text(
-            _formatDate(activity.createdAt),
+            _formatDate(
+                activity.waktuAktivitas), // PERBAIKAN: Gunakan field baru
             style: AppTextStyles.body2.copyWith(
               color: AppColors.grey,
               fontSize: 12,
@@ -448,7 +453,7 @@ class _ProfilePageState extends State<ProfilePage> {
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final difference = now.difference(date);
-    
+
     if (difference.inDays > 0) {
       return "${difference.inDays} hari lalu";
     } else if (difference.inHours > 0) {
@@ -490,6 +495,7 @@ class _ProfilePageState extends State<ProfilePage> {
             onPressed: () {
               Navigator.pop(context);
               Provider.of<AuthProvider>(context, listen: false).logout();
+              // Arahkan ke login setelah logout
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(builder: (_) => const LoginPage()),

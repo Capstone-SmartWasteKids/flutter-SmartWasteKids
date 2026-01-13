@@ -155,7 +155,7 @@ class ApiService {
       method: 'POST',
       body: {
         'email': email,
-        'otp_code': otpCode,
+        'otp': otpCode,
         'new_password': newPassword,
       },
       requiresAuth: false,
@@ -168,7 +168,7 @@ class ApiService {
     required String token,
   }) async {
     return _makeRequest(
-      url: '${ApiConstants.getUserProfile}/$userId',
+      url: '${ApiConstants.getUserProfile}?user_id=$userId',
       method: 'GET',
       headers: {'Authorization': 'Bearer $token'},
     );
@@ -180,10 +180,13 @@ class ApiService {
     required Map<String, dynamic> userData,
   }) async {
     return _makeRequest(
-      url: '${ApiConstants.updateUserProfile}/$userId',
+      url: ApiConstants.updateUserProfile,
       method: 'PUT',
       headers: {'Authorization': 'Bearer $token'},
-      body: userData,
+      body: {
+        'user_id': userId,
+        ...userData,
+      },
     );
   }
 
@@ -192,7 +195,7 @@ class ApiService {
     required String token,
   }) async {
     return _makeRequest(
-      url: '${ApiConstants.getUserActivities}/$userId',
+      url: '${ApiConstants.getUserActivities}?user_id=$userId',
       method: 'GET',
       headers: {'Authorization': 'Bearer $token'},
     );
@@ -207,9 +210,13 @@ class ApiService {
     );
   }
 
-  Future<Map<String, dynamic>> getWasteItems() async {
+  Future<Map<String, dynamic>> getWasteItems({String? categoryId}) async {
+    String url = ApiConstants.getWasteItems;
+    if (categoryId != null) {
+      url += '?category_id=$categoryId';
+    }
     return _makeRequest(
-      url: ApiConstants.getWasteItems,
+      url: url,
       method: 'GET',
       requiresAuth: false,
     );
@@ -219,7 +226,7 @@ class ApiService {
     required String modelLabel,
   }) async {
     return _makeRequest(
-      url: '${ApiConstants.getWasteByLabel}/$modelLabel',
+      url: '${ApiConstants.getWasteByLabel}?label=$modelLabel',
       method: 'GET',
       requiresAuth: false,
     );
@@ -229,9 +236,6 @@ class ApiService {
     required String userId,
     required String token,
     required int wasteId,
-    required int binId,
-    required bool isCorrect,
-    required int pointsEarned,
   }) async {
     return _makeRequest(
       url: ApiConstants.logActivity,
@@ -240,9 +244,6 @@ class ApiService {
       body: {
         'user_id': userId,
         'waste_id': wasteId,
-        'bin_id': binId,
-        'is_correct': isCorrect,
-        'points_earned': pointsEarned,
       },
     );
   }
@@ -261,7 +262,7 @@ class ApiService {
     required String token,
   }) async {
     return _makeRequest(
-      url: '${ApiConstants.getUserAchievements}/$userId',
+      url: '${ApiConstants.getUserAchievements}?user_id=$userId',
       method: 'GET',
       headers: {'Authorization': 'Bearer $token'},
     );
@@ -292,7 +293,36 @@ class ApiService {
     );
   }
 
-  // --- METODE YANG TELAH DIPERBAIKI DAN DIPERBAIKI LAGI ---
+  // Education endpoints
+  Future<Map<String, dynamic>> getEducationContents() async {
+    return _makeRequest(
+      url: ApiConstants.getEducationContents,
+      method: 'GET',
+      requiresAuth: false,
+    );
+  }
+
+  Future<Map<String, dynamic>> getEducationContentById({
+    required String id,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.getEducationContentById(id),
+      method: 'GET',
+      requiresAuth: false,
+    );
+  }
+
+  Future<Map<String, dynamic>> getEducationByCategory({
+    required String category,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.getEducationByCategory(category),
+      method: 'GET',
+      requiresAuth: false,
+    );
+  }
+
+  // --- METODE YANG TELAH DIPERBAIKI ---
 
   // Upload profile photo
   Future<Map<String, dynamic>> uploadProfilePhoto({
@@ -304,12 +334,14 @@ class ApiService {
       // Buat request multipart untuk upload file
       var request = http.MultipartRequest(
         'POST',
-        // PERBAIKAN: Gunakan konstanta dari ApiConstants
         Uri.parse(ApiConstants.uploadProfilePhoto),
       );
 
       // Tambahkan header otorisasi
       request.headers['Authorization'] = 'Bearer $token';
+
+      // Tambahkan user_id ke field form
+      request.fields['user_id'] = userId;
 
       // Tambahkan file ke request
       // 'photo' adalah key yang diharapkan oleh server
@@ -356,10 +388,9 @@ class ApiService {
     required String currentPassword,
     required String newPassword,
   }) async {
-    // PERBAIKAN: Gunakan helper method dari ApiConstants
     return _makeRequest(
       url: ApiConstants.userPassword(userId),
-      method: 'POST',
+      method: 'PUT',
       headers: {'Authorization': 'Bearer $token'},
       body: {
         'current_password': currentPassword,
@@ -375,7 +406,6 @@ class ApiService {
     required String email,
     required String googleId,
   }) async {
-    // PERBAIKAN: Gunakan helper method dari ApiConstants
     return _makeRequest(
       url: ApiConstants.linkGoogle(userId),
       method: 'POST',
@@ -392,12 +422,145 @@ class ApiService {
     required String userId,
     required String token,
   }) async {
-    // PERBAIKAN: Gunakan helper method dari ApiConstants
     return _makeRequest(
       url: ApiConstants.unlinkGoogle(userId),
       method: 'POST',
       headers: {'Authorization': 'Bearer $token'},
-      // Tidak perlu body untuk operasi ini
     );
+  }
+
+  // --- METODE BARU UNTUK FITUR TAMBAHAN ---
+
+  // History endpoints
+  Future<Map<String, dynamic>> getHistoryWaste({
+    required String userId,
+    required String token,
+  }) async {
+    return _makeRequest(
+      url: '${ApiConstants.getHistoryWaste}?user_id=$userId',
+      method: 'GET',
+      headers: {'Authorization': 'Bearer $token'},
+    );
+  }
+
+  Future<Map<String, dynamic>> addHistoryWaste({
+    required String userId,
+    required String token,
+    required int wasteId,
+    required int categoryId,
+    int jumlah = 1,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.getHistoryWaste,
+      method: 'POST',
+      headers: {'Authorization': 'Bearer $token'},
+      body: {
+        'user_id': userId,
+        'waste_id': wasteId,
+        'category_id': categoryId,
+        'jumlah': jumlah,
+      },
+    );
+  }
+
+  // Level endpoints
+  Future<Map<String, dynamic>> getLevels() async {
+    return _makeRequest(
+      url: ApiConstants.getLevels,
+      method: 'GET',
+      requiresAuth: false,
+    );
+  }
+
+  Future<Map<String, dynamic>> getUserLevel({
+    required String userId,
+    required String token,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.getUserLevel(userId),
+      method: 'GET',
+      headers: {'Authorization': 'Bearer $token'},
+    );
+  }
+
+  // Activity endpoints
+  Future<Map<String, dynamic>> getActivity({
+    String? userId,
+    required String token,
+  }) async {
+    String url = ApiConstants.activity;
+    if (userId != null) {
+      url += '?user_id=$userId';
+    }
+    return _makeRequest(
+      url: url,
+      method: 'GET',
+      headers: {'Authorization': 'Bearer $token'},
+    );
+  }
+
+  // Leaderboard endpoint
+  Future<Map<String, dynamic>> getLeaderboard({
+    required String userId,
+    required String token,
+  }) async {
+    return _makeRequest(
+      url: '${ApiConstants.leaderboard}?user_id=$userId',
+      method: 'GET',
+      headers: {'Authorization': 'Bearer $token'},
+    );
+  }
+
+  // Predict waste endpoint
+  Future<Map<String, dynamic>> predictWaste({
+    required File imageFile,
+    required String token,
+  }) async {
+    try {
+      // Buat request multipart untuk upload file
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse(ApiConstants.predictWaste),
+      );
+
+      // Tambahkan header otorisasi
+      request.headers['Authorization'] = 'Bearer $token';
+
+      // Tambahkan file ke request
+      // 'image' adalah key yang diharapkan oleh server
+      request.files
+          .add(await http.MultipartFile.fromPath('image', imageFile.path));
+
+      // Kirim request
+      var streamedResponse = await request.send().timeout(
+            const Duration(seconds: _timeoutSeconds),
+          );
+
+      // Dapatkan response
+      var response = await http.Response.fromStream(streamedResponse);
+
+      // Gunakan _handleResponse yang sudah ada untuk memproses response
+      return _handleResponse(response);
+    } on SocketException {
+      return {
+        'success': false,
+        'message': 'No Internet connection',
+      };
+    } on HttpException {
+      return {
+        'success': false,
+        'message': 'Couldn\'t find the server',
+      };
+    } on FormatException {
+      return {
+        'success': false,
+        'message': 'Bad response format',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Unexpected error: $e',
+      };
+    }
   }
 }

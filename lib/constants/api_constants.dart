@@ -81,4 +81,16 @@ class ApiConstants {
 
   // Endpoint untuk memperbarui profil user tertentu
   static String updateProfile(String userId) => '$_userApi/$userId/profile';
+
+  // =======================================================
+  // === ENDPOINT TAMBAHAN UNTUK FITUR BARU ===
+  // =======================================================
+
+  // History Endpoints
+  static const String getHistoryWaste = '$baseUrl/api/history/waste';
+
+  // Level Endpoints
+  static const String getLevels = '$baseUrl/api/levels';
+  static String getUserLevel(String userId) =>
+      '$baseUrl/api/users/level/$userId';
 }

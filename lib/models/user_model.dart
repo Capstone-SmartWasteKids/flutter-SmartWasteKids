@@ -1,102 +1,120 @@
 class User {
-  final int id;
+  final int idUsers;
   final String namaLengkap;
-  final String email;
-  final String? googleId;
   final String username;
   final String? passwordHash;
-  final String level;
-  final int currentPoints;
-  final int avatarId;
-  final String? otpCode;
-  final String? photoUrl; // Tambahkan field untuk URL foto profil
-  final DateTime createdAt;
-  final DateTime updatedAt;
+  final String email;
+  final String? googleId;
+  final String role;
+  final String? fotoProfile;
+  final int currentLevel;
+  final DateTime buatAkun;
+  final DateTime updateAkun;
 
   User({
-    required this.id,
+    required this.idUsers,
     required this.namaLengkap,
-    required this.email,
-    this.googleId,
     required this.username,
     this.passwordHash,
-    required this.level,
-    required this.currentPoints,
-    required this.avatarId,
-    this.otpCode,
-    this.photoUrl, // Tambahkan field untuk URL foto profil
-    required this.createdAt,
-    required this.updatedAt,
+    required this.email,
+    this.googleId,
+    required this.role,
+    this.fotoProfile,
+    required this.currentLevel,
+    required this.buatAkun,
+    required this.updateAkun,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
-      id: json['id'] ?? 0,
+      idUsers: json['id_users'] ?? 0,
       namaLengkap: json['nama_lengkap'] ?? '',
-      email: json['email'] ?? '',
-      googleId: json['google_id'],
       username: json['username'] ?? '',
       passwordHash: json['password_hash'],
-      level: json['level'] ?? 'Pemula',
-      currentPoints: json['current_points'] ?? 0,
-      avatarId: json['avatar_id'] ?? 1,
-      otpCode: json['otp_code'],
-      photoUrl: json['photo_url'], // Tambahkan parsing untuk URL foto profil
-      createdAt: DateTime.parse(
-          json['created_at'] ?? DateTime.now().toIso8601String()),
-      updatedAt: DateTime.parse(
-          json['updated_at'] ?? DateTime.now().toIso8601String()),
+      email: json['email'] ?? '',
+      googleId: json['google_id'],
+      role: json['role'] ?? 'users',
+      fotoProfile: json['foto_profile'],
+      currentLevel: json['current_level'] ?? 1,
+      buatAkun:
+          DateTime.parse(json['buat_akun'] ?? DateTime.now().toIso8601String()),
+      updateAkun: DateTime.parse(
+          json['update_akun'] ?? DateTime.now().toIso8601String()),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'id': id,
+      'id_users': idUsers,
       'nama_lengkap': namaLengkap,
-      'email': email,
-      'google_id': googleId,
       'username': username,
       'password_hash': passwordHash,
-      'level': level,
-      'current_points': currentPoints,
-      'avatar_id': avatarId,
-      'otp_code': otpCode,
-      'photo_url': photoUrl, // Tambahkan serialisasi untuk URL foto profil
-      'created_at': createdAt.toIso8601String(),
-      'updated_at': updatedAt.toIso8601String(),
+      'email': email,
+      'google_id': googleId,
+      'role': role,
+      'foto_profile': fotoProfile,
+      'current_level': currentLevel,
+      'buat_akun': buatAkun.toIso8601String(),
+      'update_akun': updateAkun.toIso8601String(),
     };
   }
 
   // Metode copyWith untuk memperbarui objek User dengan nilai baru
   User copyWith({
-    int? id,
+    int? idUsers,
     String? namaLengkap,
-    String? email,
-    String? googleId,
     String? username,
     String? passwordHash,
-    String? level,
-    int? currentPoints,
-    int? avatarId,
-    String? otpCode,
-    String? photoUrl,
-    DateTime? createdAt,
-    DateTime? updatedAt,
+    String? email,
+    String? googleId,
+    String? role,
+    String? fotoProfile,
+    int? currentLevel,
+    DateTime? buatAkun,
+    DateTime? updateAkun,
   }) {
     return User(
-      id: id ?? this.id,
+      idUsers: idUsers ?? this.idUsers,
       namaLengkap: namaLengkap ?? this.namaLengkap,
-      email: email ?? this.email,
-      googleId: googleId ?? this.googleId,
       username: username ?? this.username,
       passwordHash: passwordHash ?? this.passwordHash,
-      level: level ?? this.level,
-      currentPoints: currentPoints ?? this.currentPoints,
-      avatarId: avatarId ?? this.avatarId,
-      otpCode: otpCode ?? this.otpCode,
-      photoUrl: photoUrl ?? this.photoUrl,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
+      email: email ?? this.email,
+      googleId: googleId ?? this.googleId,
+      role: role ?? this.role,
+      fotoProfile: fotoProfile ?? this.fotoProfile,
+      currentLevel: currentLevel ?? this.currentLevel,
+      buatAkun: buatAkun ?? this.buatAkun,
+      updateAkun: updateAkun ?? this.updateAkun,
     );
+  }
+
+  // Metode untuk mendapatkan nama level berdasarkan current_level
+  String getLevelName() {
+    switch (currentLevel) {
+      case 1:
+        return 'Pemula';
+      case 2:
+        return 'Hebat';
+      case 3:
+        return 'Keren';
+      case 4:
+        return 'Super';
+      case 5:
+        return 'Josjis';
+      case 6:
+        return 'Legenda';
+      default:
+        return 'Pemula';
+    }
+  }
+
+  // Metode untuk memeriksa apakah user adalah admin
+  bool isAdmin() {
+    return role == 'admin';
+  }
+
+  // Metode untuk memeriksa apakah user terhubung dengan Google
+  bool isLinkedWithGoogle() {
+    return googleId != null && googleId!.isNotEmpty;
   }
 }

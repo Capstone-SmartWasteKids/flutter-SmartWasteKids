@@ -1,27 +1,34 @@
+/// Represents a waste category from the `kategori_sampah` table.
 class WasteCategory {
-  final int categoryId;
-  final String categoryName;
-  final String colorCode;
+  final int idKategori;
+  final String jenisSampah;
 
   WasteCategory({
-    required this.categoryId,
-    required this.categoryName,
-    required this.colorCode,
+    required this.idKategori,
+    required this.jenisSampah,
   });
 
   factory WasteCategory.fromJson(Map<String, dynamic> json) {
     return WasteCategory(
-      categoryId: json['category_id'] ?? 0,
-      categoryName: json['category_name'] ?? '',
-      colorCode: json['color_code'] ?? '#000000',
+      idKategori: json['id_kategori'] ?? 0,
+      jenisSampah: json['jenis_sampah'] ?? '',
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'category_id': categoryId,
-      'category_name': categoryName,
-      'color_code': colorCode,
+      'id_kategori': idKategori,
+      'jenis_sampah': jenisSampah,
     };
+  }
+
+  WasteCategory copyWith({
+    int? idKategori,
+    String? jenisSampah,
+  }) {
+    return WasteCategory(
+      idKategori: idKategori ?? this.idKategori,
+      jenisSampah: jenisSampah ?? this.jenisSampah,
+    );
   }
 }

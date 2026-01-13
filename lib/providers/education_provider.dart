@@ -1,60 +1,40 @@
 import 'package:flutter/foundation.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:smartwaste/constants/api_constants.dart';
-import 'package:smartwaste/models/education_model.dart'; // Import model dari file terpisah
+import 'package:smartwaste/core/network/api_service.dart';
+import 'package:smartwaste/models/education_model.dart';
 
-class EducationProvider with ChangeNotifier {
-  List<EducationContent> _educationContents = [];
+class EducationProvider extends ChangeNotifier {
+  final ApiService _apiService = ApiService();
+
+  List<EducationContent> _contents = [];
   bool _isLoading = false;
-  String? _error;
+  String _errorMessage = '';
 
-  // Getters untuk mengakses state dari luar class
-  List<EducationContent> get educationContents => _educationContents;
+  // Getters
+  List<EducationContent> get contents => _contents;
   bool get isLoading => _isLoading;
-  String? get error => _error;
+  String get errorMessage => _errorMessage;
 
-  /// Mengambil semua konten edukasi dari API.
-  Future<void> getEducationContents() async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
-
+  /// Mengambil semua konten edukasi.
+  Future<void> fetchContents() async {
+    _setLoadingState();
     try {
-      final response = await http.get(
-        Uri.parse(ApiConstants.getEducationContents),
-        headers: {
-          'Content-Type': 'application/json',
-          // Tambahkan header lain jika diperlukan, seperti token autentikasi
-          // 'Authorization': 'Bearer $token',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> responseData = json.decode(response.body);
-        
-        if (responseData['success'] == true) {
-          final List<dynamic> data = responseData['data'];
-          _educationContents = data.map((item) => EducationContent.fromJson(item)).toList();
-        } else {
-          _error = responseData['message'] ?? 'Gagal memuat konten edukasi';
-        }
+      final response = await _apiService.getEducationContents();
+      if (response['success']) {
+        _contents = (response['data'] as List)
+            .map((json) => EducationContent.fromJson(json))
+            .toList();
       } else {
-        _error = 'Server error: ${response.statusCode}';
+        _errorMessage = response['message'] ?? 'Gagal mengambil konten edukasi';
       }
     } catch (e) {
-      _error = 'Terjadi kesalahan: $e';
-      debugPrint('Error in getEducationContents: $e');
+      _errorMessage = 'Terjadi kesalahan: $e';
+    } finally {
+      _setLoadingState(false);
     }
+  }
 
-    _isLoading = false;
+  void _setLoadingState([bool loading = true]) {
+    _isLoading = loading;
     notifyListeners();
   }
-
-  /// Memuat ulang konten edukasi.
-  Future<void> refreshEducationContents() async {
-    await getEducationContents();
-  }
 }
-
-// Hapus class EducationContent dari file ini

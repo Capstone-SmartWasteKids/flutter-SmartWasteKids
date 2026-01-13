@@ -1,56 +1,109 @@
-// waste_item_model.dart
+/// Represents a waste item from the `sampah` table.
 class WasteItem {
-  final int wasteId;
-  final String wasteName;
-  final String modelLabel;
-  final int? categoryId;
-  final String? categoryName;
-  final String? colorCode;
-  final String? decompositionTime;
-  final String? description;
-  final String? funFact;
-  final String? imageUrl;
+  final int idSampah;
+  final int idKategori;
+  final String namaSampah;
+  final String? lamaTerurai;
+  final String? deskripsiSampah;
+  final String? manfaatSampah;
+  final String? gambar;
 
   WasteItem({
-    required this.wasteId,
-    required this.wasteName,
-    required this.modelLabel,
-    this.categoryId,
-    this.categoryName,
-    this.colorCode,
-    this.decompositionTime,
-    this.description,
-    this.funFact,
-    this.imageUrl,
+    required this.idSampah,
+    required this.idKategori,
+    required this.namaSampah,
+    this.lamaTerurai,
+    this.deskripsiSampah,
+    this.manfaatSampah,
+    this.gambar,
   });
 
   factory WasteItem.fromJson(Map<String, dynamic> json) {
     return WasteItem(
-      wasteId: json['waste_id'] ?? 0,
-      wasteName: json['waste_name'] ?? '',
-      modelLabel: json['model_label'] ?? '',
-      categoryId: json['category_id'],
-      categoryName: json['category_name'],
-      colorCode: json['color_code'],
-      decompositionTime: json['decomposition_time'],
-      description: json['description'],
-      funFact: json['fun_fact'],
-      imageUrl: json['image_url'],
+      idSampah: json['id_sampah'] ?? 0,
+      idKategori: json['id_kategori'] ?? 0,
+      namaSampah: json['nama_sampah'] ?? '',
+      lamaTerurai: json['lama_terurai'],
+      deskripsiSampah: json['deskripsi_sampah'],
+      manfaatSampah: json['manfaat_sampah'],
+      gambar: json['gambar'],
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'waste_id': wasteId,
-      'waste_name': wasteName,
-      'model_label': modelLabel,
-      'category_id': categoryId,
-      'category_name': categoryName,
-      'color_code': colorCode,
-      'decomposition_time': decompositionTime,
-      'description': description,
-      'fun_fact': funFact,
-      'image_url': imageUrl,
+      'id_sampah': idSampah,
+      'id_kategori': idKategori,
+      'nama_sampah': namaSampah,
+      'lama_terurai': lamaTerurai,
+      'deskripsi_sampah': deskripsiSampah,
+      'manfaat_sampah': manfaatSampah,
+      'gambar': gambar,
     };
+  }
+
+  WasteItem copyWith({
+    int? idSampah,
+    int? idKategori,
+    String? namaSampah,
+    String? lamaTerurai,
+    String? deskripsiSampah,
+    String? manfaatSampah,
+    String? gambar,
+  }) {
+    return WasteItem(
+      idSampah: idSampah ?? this.idSampah,
+      idKategori: idKategori ?? this.idKategori,
+      namaSampah: namaSampah ?? this.namaSampah,
+      lamaTerurai: lamaTerurai ?? this.lamaTerurai,
+      deskripsiSampah: deskripsiSampah ?? this.deskripsiSampah,
+      manfaatSampah: manfaatSampah ?? this.manfaatSampah,
+      gambar: gambar ?? this.gambar,
+    );
+  }
+}
+
+/// A combined model for a waste item with its category details.
+/// Useful for API responses that JOIN `sampah` and `kategori_sampah`.
+class WasteItemWithCategory extends WasteItem {
+  final String jenisSampah;
+
+  WasteItemWithCategory({
+    required int idSampah,
+    required int idKategori,
+    required String namaSampah,
+    String? lamaTerurai,
+    String? deskripsiSampah,
+    String? manfaatSampah,
+    String? gambar,
+    required this.jenisSampah,
+  }) : super(
+          idSampah: idSampah,
+          idKategori: idKategori,
+          namaSampah: namaSampah,
+          lamaTerurai: lamaTerurai,
+          deskripsiSampah: deskripsiSampah,
+          manfaatSampah: manfaatSampah,
+          gambar: gambar,
+        );
+
+  factory WasteItemWithCategory.fromJson(Map<String, dynamic> json) {
+    return WasteItemWithCategory(
+      idSampah: json['id_sampah'] ?? 0,
+      idKategori: json['id_kategori'] ?? 0,
+      namaSampah: json['nama_sampah'] ?? '',
+      lamaTerurai: json['lama_terurai'],
+      deskripsiSampah: json['deskripsi_sampah'],
+      manfaatSampah: json['manfaat_sampah'],
+      gambar: json['gambar'],
+      jenisSampah: json['jenis_sampah'] ?? '',
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() {
+    final baseJson = super.toJson();
+    baseJson['jenis_sampah'] = jenisSampah;
+    return baseJson;
   }
 }

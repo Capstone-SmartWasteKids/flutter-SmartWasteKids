@@ -1,551 +1,306 @@
-import 'dart:io';
-import 'package:flutter/material.dart';
-import 'package:smartwaste/core/network/api_service.dart';
-import 'package:smartwaste/core/storage/storage_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:smartwaste/service/auth_service.dart';
 import 'package:smartwaste/models/user_model.dart';
 
-class AuthProvider with ChangeNotifier {
-  final ApiService _apiService = ApiService();
+/// Manages the authentication state of the application.
+///
+/// This provider is responsible for handling user login, registration,
+/// logout, and persisting the user session. It communicates with the
+/// [AuthService] to perform the actual business logic and does not
+/// contain any direct calls to Firebase, APIs, or local storage.
+class AuthProvider extends ChangeNotifier {
+  final AuthService _authService;
 
+  // --- State Variables ---
   User? _user;
-  bool _isLoading = false;
-  String? _errorMessage;
+  bool _isLoading =
+      true; // Start as true to check for existing session on app start
   bool _isAuthenticated = false;
-  bool _isGoogleLinked = false;
+  String _errorMessage = '';
 
-  // Getters
+  // --- Getters for UI ---
   User? get user => _user;
   bool get isLoading => _isLoading;
-  String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _isAuthenticated;
-  bool get isGoogleLinked => _isGoogleLinked;
+  String get errorMessage => _errorMessage;
 
-  // Initialize auth state
-  Future<void> init() async {
-    await _checkAuthStatus();
-    await _checkGoogleConnection();
+  /// Constructor that receives the AuthService instance via dependency injection.
+  AuthProvider(this._authService) {
+    _loadUserFromStorage();
   }
 
-  // Check if user is authenticated
-  Future<void> _checkAuthStatus() async {
+  /// Checks local storage for an existing user session on initialization.
+  Future<void> _loadUserFromStorage() async {
+    _setLoadingState(true);
+    _errorMessage = '';
+
     try {
-      final isLoggedIn = await StorageService.isLoggedIn();
-
-      if (isLoggedIn) {
-        final userData = await StorageService.getUserData();
-        final token = await StorageService.getToken();
-
-        if (userData['userId'] != null && token != null) {
-          // Get user profile from API
-          final response = await _apiService.getUserProfile(
-            userId: userData['userId']!,
-            token: token,
-          );
-
-          if (response['success']) {
-            _user = User.fromJson(response['data']);
-            _isAuthenticated = true;
-          } else {
-            // Token might be expired, clear storage
-            await StorageService.clearAll();
-            _isAuthenticated = false;
-          }
-        } else {
-          _isAuthenticated = false;
-        }
-      } else {
-        _isAuthenticated = false;
-      }
-
-      notifyListeners();
+      _user = await _authService.getCurrentUser();
+      _isAuthenticated = _user != null;
     } catch (e) {
-      print('Error checking auth status: $e');
+      _errorMessage = 'Gagal memuat sesi pengguna.';
       _isAuthenticated = false;
-      notifyListeners();
+    } finally {
+      _setLoadingState(false);
     }
   }
 
-  // Check Google connection status
-  Future<void> _checkGoogleConnection() async {
-    try {
-      final isSignedIn = await AuthService.isSignedInWithGoogle();
-      _isGoogleLinked = isSignedIn;
-      notifyListeners();
-    } catch (e) {
-      print('Error checking Google connection: $e');
-      _isGoogleLinked = false;
-      notifyListeners();
-    }
-  }
-
-  // Login with username and password
-  Future<bool> login({
-    required String username,
-    required String password,
-  }) async {
-    _setLoading(true);
-    _errorMessage = null;
+  /// Attempts to log in a user with their username and password.
+  ///
+  /// Returns [true] on success, [false] otherwise.
+  /// On failure, [errorMessage] will be populated with a reason.
+  Future<bool> login(
+      {required String username, required String password}) async {
+    _setLoadingState(true);
+    _errorMessage = '';
 
     try {
-      final response = await _apiService.loginUser(
-        username: username,
-        password: password,
-      );
+      _user = await _authService.login(username: username, password: password);
+      _isAuthenticated = _user != null;
 
-      if (response['success']) {
-        final data = response['data'];
-
-        // Save user data to storage
-        if (data['id'] != null) {
-          await StorageService.saveUserData(
-            userId: data['id'].toString(),
-            userName: data['nama_lengkap'] ?? '',
-            userEmail: data['email'] ?? '',
-          );
-
-          // Save token if available
-          if (data['token'] != null) {
-            await StorageService.saveToken(data['token']);
-          }
-
-          // Update user object
-          _user = User.fromJson(data);
-          _isAuthenticated = true;
-          notifyListeners();
-          return true;
-        } else {
-          _errorMessage = 'Invalid user data received';
-          notifyListeners();
-          return false;
-        }
-      } else {
-        _errorMessage = response['message'] ?? 'Login failed';
-        notifyListeners();
-        return false;
+      if (!_isAuthenticated) {
+        _errorMessage = 'Username atau password salah.';
       }
+      return _isAuthenticated;
     } catch (e) {
-      _errorMessage = 'Login error: $e';
-      notifyListeners();
+      _errorMessage = 'Terjadi kesalahan saat login. Silakan coba lagi.';
+      _isAuthenticated = false;
       return false;
     } finally {
-      _setLoading(false);
+      _setLoadingState(false);
     }
   }
 
-  // Login with Google
-  Future<bool> loginWithGoogle() async {
-    _setLoading(true);
-    _errorMessage = null;
-
-    try {
-      // Sign in with Google
-      final googleUser = await AuthService.signInWithGoogle();
-
-      if (googleUser == null) {
-        _errorMessage = 'Google sign in cancelled';
-        notifyListeners();
-        return false;
-      }
-
-      // Send Google credentials to API
-      final response = await _apiService.loginWithGoogle(
-        email: googleUser.email,
-        googleId: googleUser.id,
-        namaLengkap: googleUser.displayName ?? 'Google User',
-      );
-
-      if (response['success']) {
-        final data = response['data'];
-
-        // Save user data to storage
-        if (data['id'] != null) {
-          await StorageService.saveUserData(
-            userId: data['id'].toString(),
-            userName: data['nama_lengkap'] ?? '',
-            userEmail: googleUser.email,
-          );
-
-          // Save token if available
-          if (data['token'] != null) {
-            await StorageService.saveToken(data['token']);
-          }
-
-          // Update user object
-          _user = User.fromJson(data);
-          _isAuthenticated = true;
-          _isGoogleLinked = true;
-          notifyListeners();
-          return true;
-        } else {
-          _errorMessage = 'Invalid user data received';
-          notifyListeners();
-          return false;
-        }
-      } else {
-        _errorMessage = response['message'] ?? 'Google login failed';
-        await AuthService.signOutGoogle();
-        notifyListeners();
-        return false;
-      }
-    } catch (e) {
-      _errorMessage = 'Google login error: $e';
-      await AuthService.signOutGoogle();
-      notifyListeners();
-      return false;
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  // Register a new user
+  /// Registers a new user account.
+  ///
+  /// Returns [true] on successful registration and login, [false] otherwise.
+  /// On failure, [errorMessage] will be populated.
   Future<bool> register({
     required String username,
     required String email,
     required String password,
     required String namaLengkap,
   }) async {
-    _setLoading(true);
-    _errorMessage = null;
+    _setLoadingState(true);
+    _errorMessage = '';
 
     try {
-      final response = await _apiService.registerUser(
+      _user = await _authService.register(
         username: username,
         email: email,
         password: password,
         namaLengkap: namaLengkap,
       );
+      _isAuthenticated = _user != null;
 
-      if (response['success']) {
-        // Registration successful, now login
-        return await login(username: username, password: password);
-      } else {
-        _errorMessage = response['message'] ?? 'Registration failed';
-        notifyListeners();
-        return false;
+      if (!_isAuthenticated) {
+        _errorMessage =
+            'Registrasi gagal. Mungkin username atau email sudah digunakan.';
       }
+      return _isAuthenticated;
     } catch (e) {
-      _errorMessage = 'Registration error: $e';
-      notifyListeners();
+      _errorMessage = 'Terjadi kesalahan saat registrasi. Silakan coba lagi.';
+      _isAuthenticated = false;
       return false;
     } finally {
-      _setLoading(false);
+      _setLoadingState(false);
     }
   }
 
-  // Forgot password
-  Future<bool> forgotPassword({required String email}) async {
-    _setLoading(true);
-    _errorMessage = null;
+  /// Logs in a user using their Google account credentials.
+  ///
+  /// This method triggers the full Google Sign-In flow via the [AuthService].
+  /// Returns [true] on success, [false] otherwise.
+  Future<bool> loginWithGoogle() async {
+    _setLoadingState(true);
+    _errorMessage = '';
 
     try {
-      final response = await _apiService.forgotPassword(email: email);
+      // Panggil metode signInWithGoogle dari service
+      _user = await _authService.signInWithGoogle();
+      _isAuthenticated = _user != null;
 
-      if (response['success']) {
-        _setLoading(false);
-        return true;
-      } else {
-        _errorMessage = response['message'] ?? 'Failed to send reset code';
-        notifyListeners();
-        return false;
+      if (!_isAuthenticated) {
+        _errorMessage = 'Login dengan Google dibatalkan atau gagal.';
       }
+      return _isAuthenticated;
     } catch (e) {
-      _errorMessage = 'Forgot password error: $e';
-      notifyListeners();
+      _errorMessage = 'Terjadi kesalahan saat login dengan Google.';
+      _isAuthenticated = false;
       return false;
     } finally {
-      _setLoading(false);
+      _setLoadingState(false);
     }
   }
 
-  // Reset password
+  // --- METODE BARU UNTUK LUPA PASSWORD ---
+
+  /// Mengirim permintaan lupa password (OTP) ke email pengguna.
+  ///
+  /// Returns [true] jika OTP berhasil dikirim, [false] sebaliknya.
+  /// On failure, [errorMessage] akan diisi dengan alasan.
+  Future<bool> forgotPassword({required String email}) async {
+    _setLoadingState(true);
+    _errorMessage = '';
+
+    try {
+      final success = await _authService.forgotPassword(email: email);
+      if (!success) {
+        _errorMessage = 'Gagal mengirim kode OTP. Periksa email Anda.';
+      }
+      return success;
+    } catch (e) {
+      _errorMessage = 'Terjadi kesalahan. Silakan coba lagi.';
+      return false;
+    } finally {
+      _setLoadingState(false);
+    }
+  }
+
+  /// Mereset password pengguna menggunakan kode OTP.
+  ///
+  /// Returns [true] jika password berhasil direset, [false] sebaliknya.
+  /// On failure, [errorMessage] akan diisi dengan alasan.
   Future<bool> resetPassword({
     required String email,
-    required String otpCode,
+    required String otp,
     required String newPassword,
   }) async {
-    _setLoading(true);
-    _errorMessage = null;
+    _setLoadingState(true);
+    _errorMessage = '';
 
     try {
-      final response = await _apiService.resetPassword(
+      final success = await _authService.resetPassword(
         email: email,
-        otpCode: otpCode,
+        otp: otp,
         newPassword: newPassword,
       );
-
-      if (response['success']) {
-        _setLoading(false);
-        return true;
-      } else {
-        _errorMessage = response['message'] ?? 'Failed to reset password';
-        notifyListeners();
-        return false;
+      if (!success) {
+        _errorMessage = 'Kode OTP salah atau tidak valid.';
       }
+      return success;
     } catch (e) {
-      _errorMessage = 'Reset password error: $e';
-      notifyListeners();
+      _errorMessage = 'Terjadi kesalahan saat mereset password.';
       return false;
     } finally {
-      _setLoading(false);
+      _setLoadingState(false);
     }
   }
 
-  // Logout
+  // --- AKHIR METODE BARU ---
+
+  /// Logs out the current user and clears the session from all services.
   Future<void> logout() async {
+    _setLoadingState(true);
+
     try {
-      // Sign out from Google if signed in
-      if (await AuthService.isSignedInWithGoogle()) {
-        await AuthService.signOutGoogle();
-      }
-
-      // Clear storage
-      await StorageService.clearAll();
-
-      // Reset state
+      await _authService.logout();
+    } catch (e) {
+      // Even if logout fails on the service side, we should clear local state.
+      debugPrint('Error during service logout: $e');
+    } finally {
       _user = null;
       _isAuthenticated = false;
-      _isGoogleLinked = false;
-      notifyListeners();
-    } catch (e) {
-      print('Error during logout: $e');
+      _errorMessage = '';
+      _setLoadingState(false);
     }
   }
 
-  // Update user profile
-  Future<bool> updateProfile(Map<String, dynamic> userData) async {
-    _setLoading(true);
-    _errorMessage = null;
+  /// Updates the user object in the provider.
+  ///
+  /// This is useful when another part of the app (e.g., UserProvider)
+  /// updates the user's profile and needs to reflect the changes here.
+  void updateUserInProvider(User updatedUser) {
+    if (_user?.idUsers == updatedUser.idUsers) {
+      _user = updatedUser;
+      notifyListeners();
+    }
+  }
+
+  /// Gets the current user's token from storage.
+  Future<String?> getToken() async {
+    try {
+      return await _authService.getToken();
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Updates the user's profile information.
+  ///
+  /// Returns [true] on success, [false] otherwise.
+  /// On failure, [errorMessage] will be populated.
+  Future<bool> updateProfile({
+    required String namaLengkap,
+    required String email,
+    String? fotoProfile,
+  }) async {
+    _setLoadingState(true);
+    _errorMessage = '';
 
     try {
-      final token = await StorageService.getToken();
-
-      if (token == null || _user == null) {
-        _errorMessage = 'User not authenticated';
-        notifyListeners();
-        return false;
-      }
-
-      final response = await _apiService.updateUserProfile(
-        userId: _user!.id.toString(),
-        token: token,
-        userData: userData,
+      final updatedUser = await _authService.updateProfile(
+        namaLengkap: namaLengkap,
+        email: email,
+        fotoProfile: fotoProfile,
       );
-
-      if (response['success']) {
-        // Update user object
-        _user = User.fromJson(response['data']);
-
-        // Update storage
-        await StorageService.saveUserData(
-          userId: _user!.id.toString(),
-          userName: _user!.namaLengkap,
-          userEmail: _user!.email,
-        );
-
+      if (updatedUser != null) {
+        _user = updatedUser;
         notifyListeners();
         return true;
       } else {
-        _errorMessage = response['message'] ?? 'Failed to update profile';
-        notifyListeners();
+        _errorMessage = 'Gagal memperbarui profil.';
         return false;
       }
     } catch (e) {
-      _errorMessage = 'Update profile error: $e';
-      notifyListeners();
+      _errorMessage = 'Terjadi kesalahan saat memperbarui profil.';
       return false;
     } finally {
-      _setLoading(false);
+      _setLoadingState(false);
     }
   }
 
-  // Upload profile photo
-  Future<String?> uploadProfilePhoto(File imageFile) async {
-    _setLoading(true);
-    _errorMessage = null;
+  /// Changes the user's password.
+  ///
+  /// Returns [true] on success, [false] otherwise.
+  /// On failure, [errorMessage] will be populated.
+  Future<bool> changePassword({
+    required String oldPassword,
+    required String newPassword,
+  }) async {
+    _setLoadingState(true);
+    _errorMessage = '';
 
     try {
-      final token = await StorageService.getToken();
-
-      if (token == null || _user == null) {
-        _errorMessage = 'User not authenticated';
-        notifyListeners();
-        return null;
-      }
-
-      final response = await _apiService.uploadProfilePhoto(
-        userId: _user!.id.toString(),
-        token: token,
-        imageFile: imageFile,
-      );
-
-      if (response['success']) {
-        // Update user object with new photo URL
-        final updatedUser = User.fromJson(response['data']);
-        _user = updatedUser;
-
-        // Update storage
-        await StorageService.saveUserData(
-          userId: _user!.id.toString(),
-          userName: _user!.namaLengkap,
-          userEmail: _user!.email,
-        );
-
-        notifyListeners();
-        return response['data']['photo_url'];
-      } else {
-        _errorMessage = response['message'] ?? 'Failed to upload photo';
-        notifyListeners();
-        return null;
-      }
-    } catch (e) {
-      _errorMessage = 'Upload photo error: $e';
-      notifyListeners();
-      return null;
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  // Change password
-  Future<bool> changePassword(
-      String currentPassword, String newPassword) async {
-    _setLoading(true);
-    _errorMessage = null;
-
-    try {
-      final token = await StorageService.getToken();
-
-      if (token == null || _user == null) {
-        _errorMessage = 'User not authenticated';
-        notifyListeners();
-        return false;
-      }
-
-      final response = await _apiService.changePassword(
-        userId: _user!.id.toString(),
-        token: token,
-        currentPassword: currentPassword,
+      final success = await _authService.changePassword(
+        oldPassword: oldPassword,
         newPassword: newPassword,
       );
-
-      if (response['success']) {
-        notifyListeners();
-        return true;
-      } else {
-        _errorMessage = response['message'] ?? 'Failed to change password';
-        notifyListeners();
-        return false;
+      if (!success) {
+        _errorMessage = 'Gagal mengubah password.';
       }
+      return success;
     } catch (e) {
-      _errorMessage = 'Change password error: $e';
-      notifyListeners();
+      _errorMessage = 'Terjadi kesalahan saat mengubah password.';
       return false;
     } finally {
-      _setLoading(false);
+      _setLoadingState(false);
     }
   }
 
-  // Link Google account
-  Future<bool> linkGoogleAccount() async {
-    _setLoading(true);
-    _errorMessage = null;
-
-    try {
-      final token = await StorageService.getToken();
-
-      if (token == null || _user == null) {
-        _errorMessage = 'User not authenticated';
-        notifyListeners();
-        return false;
-      }
-
-      // Sign in with Google
-      final googleUser = await AuthService.signInWithGoogle();
-
-      if (googleUser == null) {
-        _errorMessage = 'Google sign in cancelled';
-        notifyListeners();
-        return false;
-      }
-
-      // Send Google credentials to API
-      final response = await _apiService.linkGoogleAccount(
-        userId: _user!.id.toString(),
-        token: token,
-        email: googleUser.email,
-        googleId: googleUser.id,
-      );
-
-      if (response['success']) {
-        _isGoogleLinked = true;
-        notifyListeners();
-        return true;
-      } else {
-        _errorMessage = response['message'] ?? 'Failed to link Google account';
-        await AuthService.signOutGoogle();
-        notifyListeners();
-        return false;
-      }
-    } catch (e) {
-      _errorMessage = 'Link Google account error: $e';
-      await AuthService.signOutGoogle();
-      notifyListeners();
-      return false;
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  // Unlink Google account
-  Future<bool> unlinkGoogleAccount() async {
-    _setLoading(true);
-    _errorMessage = null;
-
-    try {
-      final token = await StorageService.getToken();
-
-      if (token == null || _user == null) {
-        _errorMessage = 'User not authenticated';
-        notifyListeners();
-        return false;
-      }
-
-      final response = await _apiService.unlinkGoogleAccount(
-        userId: _user!.id.toString(),
-        token: token,
-      );
-
-      if (response['success']) {
-        // Sign out from Google
-        await AuthService.signOutGoogle();
-        _isGoogleLinked = false;
-        notifyListeners();
-        return true;
-      } else {
-        _errorMessage =
-            response['message'] ?? 'Failed to unlink Google account';
-        notifyListeners();
-        return false;
-      }
-    } catch (e) {
-      _errorMessage = 'Unlink Google account error: $e';
-      notifyListeners();
-      return false;
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  // Set loading state
-  void _setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  // Clear error message
+  /// Clears any existing error message.
   void clearError() {
-    _errorMessage = null;
-    notifyListeners();
+    if (_errorMessage.isNotEmpty) {
+      _errorMessage = '';
+      notifyListeners();
+    }
+  }
+
+  /// A helper method to set the loading state and notify listeners.
+  void _setLoadingState(bool loading) {
+    if (_isLoading != loading) {
+      _isLoading = loading;
+      notifyListeners();
+    }
   }
 }

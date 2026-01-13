@@ -1,147 +1,96 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:smartwaste/core/network/api_service.dart';
-import 'package:smartwaste/core/storage/storage_service.dart';
+import 'package:get_it/get_it.dart';
+import 'package:provider/provider.dart';
 import 'package:smartwaste/service/achievement_service.dart';
 import 'package:smartwaste/models/achievement_model.dart';
-import 'package:smartwaste/models/user_activity_model.dart';
+import 'package:smartwaste/models/user_achievement_model.dart';
+import 'auth_provider.dart';
 
-class AchievementProvider with ChangeNotifier {
-  final AchievementService _achievementService = AchievementService();
-  
-  List<Achievement> _achievements = [];
-  List<Achievement> _userAchievements = [];
-  List<Achievement> _newlyUnlockedAchievements = [];
+class AchievementProvider extends ChangeNotifier {
+  final AchievementService _achievementService = GetIt.I<AchievementService>();
+
+  List<Achievement> _allAchievements = [];
+  List<UserAchievementWithDetails> _userAchievements = [];
   bool _isLoading = false;
-  String? _errorMessage;
-  
+  String _errorMessage = '';
+
   // Getters
-  List<Achievement> get achievements => _achievements;
-  List<Achievement> get userAchievements => _userAchievements;
-  List<Achievement> get newlyUnlockedAchievements => _newlyUnlockedAchievements;
+  List<Achievement> get allAchievements => _allAchievements;
+  List<UserAchievementWithDetails> get userAchievements => _userAchievements;
   bool get isLoading => _isLoading;
-  String? get errorMessage => _errorMessage;
-  
-  // Get all achievements
-  Future<void> getAchievements() async {
-    _setLoading(true);
-    _errorMessage = null;
-    
+  String get errorMessage => _errorMessage;
+
+  /// Mengambil daftar semua penghargaan yang tersedia.
+  Future<void> fetchAchievements() async {
+    _setLoadingState();
     try {
-      _achievements = await _achievementService.getAchievements();
-      notifyListeners();
+      _allAchievements = await _achievementService.getAchievements();
     } catch (e) {
-      _errorMessage = 'Error loading achievements: $e';
-      notifyListeners();
+      _errorMessage = 'Terjadi kesalahan: $e';
     } finally {
-      _setLoading(false);
+      _setLoadingState(false);
     }
   }
-  
-  // Get user achievements
-  Future<void> getUserAchievements() async {
-    _setLoading(true);
-    _errorMessage = null;
-    
+
+  /// Mengambil penghargaan yang telah dibuka oleh pengguna.
+  Future<void> fetchUserAchievements(BuildContext context) async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    if (authProvider.user == null) return;
+
+    _setLoadingState();
     try {
-      final userData = await StorageService.getUserData();
-      final token = await StorageService.getToken();
-      
-      if (userData['userId'] == null || token == null) {
-        _errorMessage = 'User not authenticated';
-        notifyListeners();
+      final token = await authProvider.getToken();
+      if (token == null) {
+        _errorMessage = 'Token tidak ditemukan';
         return;
       }
-      
       _userAchievements = await _achievementService.getUserAchievements(
-        userId: userData['userId']!,
-        token: token,
+        authProvider.user!.idUsers.toString(),
       );
-      notifyListeners();
     } catch (e) {
-      _errorMessage = 'Error loading user achievements: $e';
-      notifyListeners();
+      _errorMessage = 'Terjadi kesalahan: $e';
     } finally {
-      _setLoading(false);
+      _setLoadingState(false);
     }
   }
-  
-  // Check and unlock achievements
-  Future<void> checkAndUnlockAchievements(List<UserActivity> userActivities) async {
-    _setLoading(true);
-    _errorMessage = null;
-    _newlyUnlockedAchievements = [];
-    
+
+  /// Membuka penghargaan baru untuk pengguna.
+  Future<bool> unlockAchievement(
+      BuildContext context, int achievementId) async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    if (authProvider.user == null) return false;
+
     try {
-      final userData = await StorageService.getUserData();
-      final token = await StorageService.getToken();
-      
-      if (userData['userId'] == null || token == null) {
-        _errorMessage = 'User not authenticated';
+      final token = await authProvider.getToken();
+      if (token == null) {
+        _errorMessage = 'Token tidak ditemukan';
+        return false;
+      }
+      final success = await _achievementService.unlockAchievement(
+        userId: authProvider.user!.idUsers.toString(),
+        achievementId: achievementId,
+      );
+
+      if (success) {
+        // Perbarui daftar penghargaan user tanpa harus fetch ulang
+        // (Asumsi API mengembalikan detail penghargaan yang baru diunlock)
+        // Note: Service returns bool, so we can't get the new achievement details here
+        // We might need to refetch or adjust the service
         notifyListeners();
-        return;
+        return true;
+      } else {
+        _errorMessage = 'Gagal membuka penghargaan';
+        return false;
       }
-      
-      final achievementsWithProgress = await _achievementService.checkAndUnlockAchievements(
-        userId: userData['userId']!,
-        token: token,
-        userActivities: userActivities,
-      );
-      
-      // Check for newly unlocked achievements
-      for (final achievement in achievementsWithProgress) {
-        if (achievement.isUnlocked && 
-            !_userAchievements.any((a) => a.achievementId == achievement.achievementId && a.isUnlocked)) {
-          _newlyUnlockedAchievements.add(achievement);
-        }
-      }
-      
-      _userAchievements = achievementsWithProgress;
-      notifyListeners();
     } catch (e) {
-      _errorMessage = 'Error checking achievements: $e';
-      notifyListeners();
-    } finally {
-      _setLoading(false);
+      _errorMessage = 'Terjadi kesalahan: $e';
+      return false;
     }
   }
-  
-  // Clear newly unlocked achievements
-  void clearNewlyUnlockedAchievements() {
-    _newlyUnlockedAchievements = [];
-    notifyListeners();
-  }
-  
-  // Get achievement by ID
-  Achievement? getAchievementById(int achievementId) {
-    try {
-      return _achievements.firstWhere((achievement) => achievement.achievementId == achievementId);
-    } catch (e) {
-      return null;
-    }
-  }
-  
-  // Get total points from unlocked achievements
-  int getTotalPointsFromAchievements() {
-    return _userAchievements
-        .where((achievement) => achievement.isUnlocked)
-        .fold(0, (sum, achievement) => sum + achievement.rewardPoints);
-  }
-  
-  // Get achievement progress percentage
-  double getAchievementProgress(Achievement achievement) {
-    if (achievement.targetCount <= 0) return 0.0;
-    return (achievement.currentProgress ?? 0) / achievement.targetCount;
-  }
-  
-  // Set loading state
-  void _setLoading(bool loading) {
+
+  void _setLoadingState([bool loading = true]) {
     _isLoading = loading;
-    notifyListeners();
-  }
-  
-  // Clear error message
-  void clearError() {
-    _errorMessage = null;
     notifyListeners();
   }
 }

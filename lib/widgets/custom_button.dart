@@ -3,7 +3,7 @@ import 'package:smartwaste/constants/app_constants.dart';
 
 class CustomButton extends StatelessWidget {
   final String text;
-  final VoidCallback onPressed;
+  final Function()? onPressed;
   final Color? backgroundColor;
   final Color? textColor;
   final double? width;

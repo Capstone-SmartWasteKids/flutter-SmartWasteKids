@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lottie/lottie.dart';
-import 'package:smartwaste/constants/app_constants.dart';
+import 'package:smartwaste/constants/app_constants.dart'; // Asumsikan file ini ada
 import 'package:smartwaste/pages/auth/login_page.dart';
 import 'package:smartwaste/pages/home/homepage.dart';
 import 'package:smartwaste/providers/auth_provider.dart';
-import 'package:smartwaste/widgets/custom_button.dart';
-import 'package:smartwaste/widgets/custom_input.dart';
-import 'package:smartwaste/widgets/notification_widget.dart';
+import 'package:smartwaste/widgets/custom_button.dart'; // Asumsikan widget ini ada
+import 'package:smartwaste/widgets/custom_input.dart'; // Asumsikan widget ini ada
+import 'package:smartwaste/widgets/notification_widget.dart'; // Asumsikan widget ini ada
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({Key? key}) : super(key: key);
@@ -35,21 +35,32 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
+  /// Menangani proses registrasi pengguna baru.
+  /// Memanggil metode `register` dari AuthProvider.
   Future<void> _register() async {
+    // 1. Validasi form terlebih dahulu
     if (!_formKey.currentState!.validate()) return;
 
+    // 2. Validasi kesamaan password di UI untuk feedback langsung
     if (_passwordController.text != _confirmPasswordController.text) {
-      showTopNotification(
-        context,
-        title: AppStrings.error,
-        message: AppStrings.passwordNotMatch,
-        type: NotificationType.error,
-      );
+      if (mounted) {
+        showTopNotification(
+          context,
+          title: AppStrings.error,
+          message: AppStrings.passwordNotMatch,
+          type: NotificationType.error,
+        );
+      }
       return;
     }
 
+    // 3. Dapatkan instance AuthProvider
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
+    // 4. Bersihkan error sebelumnya
+    authProvider.clearError();
+
+    // 5. Panggil metode register dari AuthProvider
     final success = await authProvider.register(
       username: _usernameController.text,
       email: _emailController.text,
@@ -57,21 +68,26 @@ class _RegisterPageState extends State<RegisterPage> {
       namaLengkap: _namaLengkapController.text,
     );
 
+    // 6. Tangani hasil dari proses registrasi
     if (success) {
-      showTopSuccessNotification(context, nama: _namaLengkapController.text);
-      await Future.delayed(const Duration(seconds: 2));
-
+      // Registrasi berhasil, pengguna sudah otomatis login
       if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const Homepage()),
+        showTopSuccessNotification(context, nama: _namaLengkapController.text);
+        await Future.delayed(const Duration(seconds: 2));
+
+        // Navigasi ke halaman utama dan ganti seluruh stack
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          '/home', // Gunakan rute bernama
+          (Route<dynamic> route) => false,
         );
       }
     } else {
+      // Jika registrasi gagal, tampilkan pesan error dari AuthProvider
       if (mounted) {
         showTopNotification(
           context,
           title: AppStrings.registerFailed,
-          message: authProvider.errorMessage ?? AppStrings.unknownError,
+          message: authProvider.errorMessage,
           type: NotificationType.error,
         );
       }
@@ -242,7 +258,8 @@ class _RegisterPageState extends State<RegisterPage> {
                         builder: (context, authProvider, child) {
                           return CustomButton(
                             text: AppStrings.register,
-                            onPressed: _register,
+                            onPressed:
+                                authProvider.isLoading ? null : _register,
                             isLoading: authProvider.isLoading,
                           );
                         },
@@ -262,7 +279,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           ),
                           TextButton(
                             onPressed: () {
-                              Navigator.push(
+                              Navigator.pushReplacement(
                                 context,
                                 MaterialPageRoute(
                                   builder: (_) => const LoginPage(),

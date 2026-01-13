@@ -1,102 +1,59 @@
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:smartwaste/models/user_model.dart';
 
-class AuthService {
-  static final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: ['email'],
-  );
+abstract class AuthService {
+  /// Melakukan login dan mengembalikan data user jika berhasil.
+  Future<User?> login({required String username, required String password});
 
-  // Sign in with Google
-  static Future<GoogleSignInAccount?> signInWithGoogle() async {
-    try {
-      final GoogleSignInAccount? account = await _googleSignIn.signIn();
-      return account;
-    } catch (error) {
-      print('Error signing in with Google: $error');
-      return null;
-    }
-  }
+  /// Mendaftarkan user baru dan mengembalikan datanya.
+  Future<User?> register({
+    required String username,
+    required String email,
+    required String password,
+    required String namaLengkap,
+  });
 
-  // Sign out from Google
-  static Future<void> signOutGoogle() async {
-    try {
-      await _googleSignIn.signOut();
-    } catch (error) {
-      print('Error signing out from Google: $error');
-    }
-  }
+  /// Login dengan Google.
+  Future<User?> loginWithGoogle({
+    required String email,
+    required String googleId,
+    required String namaLengkap,
+  });
 
-  // Check if user is signed in with Google
-  static Future<bool> isSignedInWithGoogle() async {
-    return await _googleSignIn.isSignedIn();
-  }
+  /// Sign in with Google (full flow).
+  Future<User?> signInWithGoogle();
 
-  // Get current Google user
-  static Future<GoogleSignInAccount?> getCurrentUser() async {
-    return await _googleSignIn.currentUser;
-  }
+  /// Mengeluarkan user dan membersihkan sesi.
+  Future<void> logout();
 
-  // Get Google authentication tokens
-  static Future<GoogleSignInAuthentication?> getGoogleAuthTokens() async {
-    try {
-      final GoogleSignInAccount? googleUser =
-          await _googleSignIn.signInSilently();
-      if (googleUser != null) {
-        final GoogleSignInAuthentication googleAuth =
-            await googleUser.authentication;
-        return googleAuth;
-      }
-      return null;
-    } catch (error) {
-      print('Error getting Google auth tokens: $error');
-      return null;
-    }
-  }
+  /// Memeriksa apakah ada user yang tersimpan di local storage.
+  Future<bool> isLoggedIn();
 
-  // Link Google account to existing user
-  static Future<GoogleSignInAccount?> linkGoogleAccount() async {
-    try {
-      // Force sign out first to ensure user can select account
-      await _googleSignIn.signOut();
+  /// Mendapatkan data user yang sedang login dari local storage.
+  Future<User?> getCurrentUser();
 
-      // Then sign in again
-      final GoogleSignInAccount? account = await _googleSignIn.signIn();
-      return account;
-    } catch (error) {
-      print('Error linking Google account: $error');
-      return null;
-    }
-  }
+  /// Forgot password.
+  Future<bool> forgotPassword({required String email});
 
-  // Unlink Google account
-  static Future<void> unlinkGoogleAccount() async {
-    try {
-      await _googleSignIn.signOut();
-    } catch (error) {
-      print('Error unlinking Google account: $error');
-    }
-  }
+  /// Reset password.
+  Future<bool> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  });
 
-  // Get Google user ID token for API authentication
-  static Future<String?> getGoogleIdToken() async {
-    try {
-      final GoogleSignInAuthentication? googleAuth =
-          await getGoogleAuthTokens();
-      return googleAuth?.idToken;
-    } catch (error) {
-      print('Error getting Google ID token: $error');
-      return null;
-    }
-  }
+  /// Gets the current user's token from storage.
+  Future<String?> getToken();
 
-  // Get Google access token for API authentication
-  static Future<String?> getGoogleAccessToken() async {
-    try {
-      final GoogleSignInAuthentication? googleAuth =
-          await getGoogleAuthTokens();
-      return googleAuth?.accessToken;
-    } catch (error) {
-      print('Error getting Google access token: $error');
-      return null;
-    }
-  }
+  /// Updates the user's profile information.
+  Future<User?> updateProfile({
+    required String namaLengkap,
+    required String email,
+    String? fotoProfile,
+  });
+
+  /// Changes the user's password.
+  Future<bool> changePassword({
+    required String oldPassword,
+    required String newPassword,
+  });
 }
