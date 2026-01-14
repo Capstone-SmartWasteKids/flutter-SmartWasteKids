@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 import 'package:smartwaste/pages/auth/login_page.dart';
+import 'package:smartwaste/pages/home/home_page.dart';
 import 'package:smartwaste/providers/auth_provider.dart';
 import 'package:smartwaste/theme/app_theme.dart';
 
@@ -82,7 +83,7 @@ class RegisterPageState extends State<RegisterPage>
         if (success) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Registrasi berhasil! Silakan login.'),
+              content: const Text('Registrasi berhasil!'),
               backgroundColor: AppColors.primary,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
@@ -95,7 +96,7 @@ class RegisterPageState extends State<RegisterPage>
             context, // Argumen pertama (BuildContext) yang hilang
             MaterialPageRoute(
               builder: (context) =>
-                  const LoginPage(), // 'const' di sini tidak masalah
+                  const HomePage(), // 'const' di sini tidak masalah
             ),
           );
         } else {
@@ -198,7 +199,7 @@ class RegisterPageState extends State<RegisterPage>
                         FadeTransition(
                           opacity: _fadeAnimation,
                           child: Lottie.asset(
-                            'assets/animations/forget-robot.json',
+                            'assets/animations/regist.json',
                             width: 200,
                             height: 200,
                             repeat: true,

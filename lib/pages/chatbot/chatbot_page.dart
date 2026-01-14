@@ -33,8 +33,9 @@ class _ChatbotPageState extends State<ChatbotPage> {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       child: Row(
-        mainAxisAlignment:
-            message.isFromUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: message.isFromUser
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         children: [
           if (!message.isFromUser) ...[
             const CircleAvatar(child: Icon(Icons.smart_toy)),
@@ -44,18 +45,24 @@ class _ChatbotPageState extends State<ChatbotPage> {
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: message.isFromUser ? AppColors.primary : Colors.grey[300],
+                color:
+                    message.isFromUser ? AppColors.primary : Colors.grey[300],
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),
-                  bottomLeft: message.isFromUser ? const Radius.circular(16) : Radius.zero,
-                  bottomRight: message.isFromUser ? Radius.zero : const Radius.circular(16),
+                  bottomLeft: message.isFromUser
+                      ? const Radius.circular(16)
+                      : Radius.zero,
+                  bottomRight: message.isFromUser
+                      ? Radius.zero
+                      : const Radius.circular(16),
                 ),
               ),
               child: Text(
                 message.text,
                 style: TextStyle(
-                  color: message.isFromUser ? AppColors.primary : Colors.black87,
+                  color:
+                      message.isFromUser ? AppColors.primary : Colors.black87,
                 ),
               ),
             ),
