@@ -1,42 +1,68 @@
 import 'package:flutter/foundation.dart';
 import 'package:smartwaste/service/auth_service.dart';
 import 'package:smartwaste/models/user_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:smartwaste/core/storage/storage_service.dart';
 
-/// Manages the authentication state of the application.
-///
-/// This provider is responsible for handling user login, registration,
-/// logout, and persisting the user session. It communicates with the
-/// [AuthService] to perform the actual business logic and does not
-/// contain any direct calls to Firebase, APIs, or local storage.
+/// Manages authentication state and token storage
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService;
 
-  // --- State Variables ---
   User? _user;
-  bool _isLoading =
-      true; // Start as true to check for existing session on app start
+  bool _isLoading = true;
   bool _isAuthenticated = false;
   String _errorMessage = '';
+  String? _token; // <-- token disimpan di class
+// Tambahkan ini di dalam class AuthProvider
+  void setUser(User updatedUser) {
+    _user = updatedUser;
+    notifyListeners();
+  }
 
-  // --- Getters for UI ---
+  // --- Getters ---
   User? get user => _user;
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _isAuthenticated;
   String get errorMessage => _errorMessage;
+  String? get token => _token;
 
-  /// Constructor that receives the AuthService instance via dependency injection.
   AuthProvider(this._authService) {
     _loadUserFromStorage();
   }
 
-  /// Checks local storage for an existing user session on initialization.
+  /// Menyimpan token di class dan SharedPreferences
+  Future<void> _saveToken(String token) async {
+    _token = token; // simpan di class
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('auth_token', token);
+  }
+
+  Future<String?> getToken() async {
+    // kalau token sudah ada di memory, pakai itu
+    if (_token != null) return _token;
+
+    // ambil dari SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    _token = prefs.getString('auth_token');
+    return _token;
+  }
+
+  /// Load user dan token dari storage saat app start
   Future<void> _loadUserFromStorage() async {
     _setLoadingState(true);
     _errorMessage = '';
 
     try {
       _user = await _authService.getCurrentUser();
-      _isAuthenticated = _user != null;
+      _token = await _authService.getToken();
+
+      // fallback: ambil dari SharedPreferences
+      if (_token == null) {
+        final prefs = await SharedPreferences.getInstance();
+        _token = prefs.getString('auth_token');
+      }
+
+      _isAuthenticated = _user != null && _token != null;
     } catch (e) {
       _errorMessage = 'Gagal memuat sesi pengguna.';
       _isAuthenticated = false;
@@ -45,36 +71,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Attempts to log in a user with their username and password.
-  ///
-  /// Returns [true] on success, [false] otherwise.
-  /// On failure, [errorMessage] will be populated with a reason.
-  Future<bool> login(
-      {required String username, required String password}) async {
-    _setLoadingState(true);
-    _errorMessage = '';
-
-    try {
-      _user = await _authService.login(username: username, password: password);
-      _isAuthenticated = _user != null;
-
-      if (!_isAuthenticated) {
-        _errorMessage = 'Username atau password salah.';
-      }
-      return _isAuthenticated;
-    } catch (e) {
-      _errorMessage = 'Terjadi kesalahan saat login. Silakan coba lagi.';
-      _isAuthenticated = false;
-      return false;
-    } finally {
-      _setLoadingState(false);
-    }
-  }
-
-  /// Registers a new user account.
-  ///
-  /// Returns [true] on successful registration and login, [false] otherwise.
-  /// On failure, [errorMessage] will be populated.
+  /// Register user
   Future<bool> register({
     required String username,
     required String email,
@@ -91,12 +88,19 @@ class AuthProvider extends ChangeNotifier {
         password: password,
         namaLengkap: namaLengkap,
       );
-      _isAuthenticated = _user != null;
 
-      if (!_isAuthenticated) {
+      if (_user != null) {
+        // Ambil token dari service
+        final token = await _authService.getToken();
+        if (token != null) await _saveToken(token);
+
+        _isAuthenticated = true;
+      } else {
+        _isAuthenticated = false;
         _errorMessage =
-            'Registrasi gagal. Mungkin username atau email sudah digunakan.';
+            'Registrasi gagal. Username atau email mungkin sudah digunakan.';
       }
+
       return _isAuthenticated;
     } catch (e) {
       _errorMessage = 'Terjadi kesalahan saat registrasi. Silakan coba lagi.';
@@ -107,22 +111,55 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Logs in a user using their Google account credentials.
-  ///
-  /// This method triggers the full Google Sign-In flow via the [AuthService].
-  /// Returns [true] on success, [false] otherwise.
+  /// Login username/password
+  Future<bool> login({
+    required String username,
+    required String password,
+  }) async {
+    _setLoadingState(true);
+    _errorMessage = '';
+
+    try {
+      _user = await _authService.login(username: username, password: password);
+
+      if (_user != null) {
+        // Ambil token dari service
+        final token = await _authService.getToken();
+        if (token != null) await _saveToken(token);
+
+        _isAuthenticated = true;
+      } else {
+        _isAuthenticated = false;
+        _errorMessage = 'Username atau password salah.';
+      }
+
+      return _isAuthenticated;
+    } catch (e) {
+      _errorMessage = 'Terjadi kesalahan saat login. Silakan coba lagi.';
+      _isAuthenticated = false;
+      return false;
+    } finally {
+      _setLoadingState(false);
+    }
+  }
+
+  /// Login dengan Google
   Future<bool> loginWithGoogle() async {
     _setLoadingState(true);
     _errorMessage = '';
 
     try {
-      // Panggil metode signInWithGoogle dari service
       _user = await _authService.signInWithGoogle();
-      _isAuthenticated = _user != null;
 
-      if (!_isAuthenticated) {
+      if (_user != null) {
+        final token = await _authService.getToken();
+        if (token != null) await _saveToken(token);
+        _isAuthenticated = true;
+      } else {
+        _isAuthenticated = false;
         _errorMessage = 'Login dengan Google dibatalkan atau gagal.';
       }
+
       return _isAuthenticated;
     } catch (e) {
       _errorMessage = 'Terjadi kesalahan saat login dengan Google.';
@@ -133,12 +170,90 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // --- METODE BARU UNTUK LUPA PASSWORD ---
+  /// Logout
+  Future<void> logout() async {
+    _setLoadingState(true);
 
-  /// Mengirim permintaan lupa password (OTP) ke email pengguna.
-  ///
-  /// Returns [true] jika OTP berhasil dikirim, [false] sebaliknya.
-  /// On failure, [errorMessage] akan diisi dengan alasan.
+    try {
+      await _authService.logout();
+    } catch (e) {
+      debugPrint('Error during service logout: $e');
+    } finally {
+      _user = null;
+      _isAuthenticated = false;
+      _errorMessage = '';
+      _token = null;
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('auth_token');
+
+      _setLoadingState(false);
+    }
+  }
+
+  /// Update profile pengguna
+  Future<bool> updateProfile({
+    required String namaLengkap,
+    required String email,
+    dynamic profileImage, // bisa File atau String URL
+  }) async {
+    _setLoadingState(true);
+    _errorMessage = '';
+
+    try {
+      // Ambil token dari provider atau storage
+      String? token = _token;
+      if (token == null) {
+        token = await getToken();
+        if (token == null) {
+          _errorMessage = 'Token tidak ditemukan.';
+          return false;
+        }
+        _token = token; // simpan ke provider
+      }
+
+      // Ambil ID user saat ini
+      final userId = _user?.idUsers.toString() ?? await _getCurrentUserId();
+      if (userId == null) {
+        _errorMessage = 'Data pengguna tidak ditemukan.';
+        return false;
+      }
+
+      // Panggil API untuk update profile
+      final updatedUser = await _authService.updateProfile(
+        namaLengkap: namaLengkap,
+        email: email,
+        fotoProfile: profileImage is String ? profileImage : null,
+      );
+
+      if (updatedUser != null) {
+        _user = updatedUser;
+        notifyListeners();
+
+        // Simpan session terbaru di storage
+        await StorageService.saveUserData(
+          userId: updatedUser.idUsers.toString(),
+          userName: updatedUser.username,
+          namaLengkap: updatedUser.namaLengkap,
+          userEmail: updatedUser.email,
+          role: updatedUser.role,
+          currentLevel: updatedUser.currentLevel,
+          fotoProfile: updatedUser.fotoProfile,
+        );
+
+        return true;
+      } else {
+        _errorMessage = 'Gagal memperbarui profil.';
+        return false;
+      }
+    } catch (e) {
+      _errorMessage = 'Terjadi kesalahan saat memperbarui profil: $e';
+      return false;
+    } finally {
+      _setLoadingState(false);
+    }
+  }
+
   Future<bool> forgotPassword({required String email}) async {
     _setLoadingState(true);
     _errorMessage = '';
@@ -157,10 +272,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Mereset password pengguna menggunakan kode OTP.
-  ///
-  /// Returns [true] jika password berhasil direset, [false] sebaliknya.
-  /// On failure, [errorMessage] akan diisi dengan alasan.
   Future<bool> resetPassword({
     required String email,
     required String otp,
@@ -187,83 +298,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // --- AKHIR METODE BARU ---
-
-  /// Logs out the current user and clears the session from all services.
-  Future<void> logout() async {
-    _setLoadingState(true);
-
-    try {
-      await _authService.logout();
-    } catch (e) {
-      // Even if logout fails on the service side, we should clear local state.
-      debugPrint('Error during service logout: $e');
-    } finally {
-      _user = null;
-      _isAuthenticated = false;
-      _errorMessage = '';
-      _setLoadingState(false);
-    }
-  }
-
-  /// Updates the user object in the provider.
-  ///
-  /// This is useful when another part of the app (e.g., UserProvider)
-  /// updates the user's profile and needs to reflect the changes here.
-  void updateUserInProvider(User updatedUser) {
-    if (_user?.idUsers == updatedUser.idUsers) {
-      _user = updatedUser;
-      notifyListeners();
-    }
-  }
-
-  /// Gets the current user's token from storage.
-  Future<String?> getToken() async {
-    try {
-      return await _authService.getToken();
-    } catch (e) {
-      return null;
-    }
-  }
-
-  /// Updates the user's profile information.
-  ///
-  /// Returns [true] on success, [false] otherwise.
-  /// On failure, [errorMessage] will be populated.
-  Future<bool> updateProfile({
-    required String namaLengkap,
-    required String email,
-    String? fotoProfile,
-  }) async {
-    _setLoadingState(true);
-    _errorMessage = '';
-
-    try {
-      final updatedUser = await _authService.updateProfile(
-        namaLengkap: namaLengkap,
-        email: email,
-        fotoProfile: fotoProfile,
-      );
-      if (updatedUser != null) {
-        _user = updatedUser;
-        notifyListeners();
-        return true;
-      } else {
-        _errorMessage = 'Gagal memperbarui profil.';
-        return false;
-      }
-    } catch (e) {
-      _errorMessage = 'Terjadi kesalahan saat memperbarui profil.';
-      return false;
-    } finally {
-      _setLoadingState(false);
-    }
-  }
-
-  /// Changes the user's password.
-  ///
-  /// Returns [true] on success, [false] otherwise.
-  /// On failure, [errorMessage] will be populated.
+  /// Ubah password pengguna
   Future<bool> changePassword({
     required String oldPassword,
     required String newPassword,
@@ -272,23 +307,60 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = '';
 
     try {
+      // Ambil token dari provider atau storage
+      String? token = _token;
+      if (token == null) {
+        token = await getToken();
+        if (token == null) {
+          _errorMessage = 'Token tidak ditemukan.';
+          return false;
+        }
+        _token = token; // simpan ke provider
+      }
+
+      // Ambil ID user saat ini
+      final userId = _user?.idUsers.toString() ?? await _getCurrentUserId();
+      if (userId == null) {
+        _errorMessage = 'Data pengguna tidak ditemukan.';
+        return false;
+      }
+
+      // Panggil API untuk ubah password
       final success = await _authService.changePassword(
         oldPassword: oldPassword,
         newPassword: newPassword,
       );
-      if (!success) {
-        _errorMessage = 'Gagal mengubah password.';
-      }
+
+      if (!success) _errorMessage = 'Gagal mengubah password.';
       return success;
     } catch (e) {
-      _errorMessage = 'Terjadi kesalahan saat mengubah password.';
+      _errorMessage = 'Terjadi kesalahan saat mengubah password: $e';
       return false;
     } finally {
       _setLoadingState(false);
     }
   }
 
-  /// Clears any existing error message.
+  Future<User?> getCurrentUser() async {
+    if (_user != null) return _user; // kalau sudah ada di provider, kembalikan
+    try {
+      final userData = await StorageService.getUserData();
+      if (userData != null) {
+        return User.fromJson(userData);
+      }
+      return null;
+    } catch (e) {
+      debugPrint("Error getting current user from storage: $e");
+      return null;
+    }
+  }
+
+  /// Helper untuk mendapatkan ID user saat ini jika _user null
+  Future<String?> _getCurrentUserId() async {
+    final currentUser = await getCurrentUser();
+    return currentUser?.idUsers.toString();
+  }
+
   void clearError() {
     if (_errorMessage.isNotEmpty) {
       _errorMessage = '';
@@ -296,7 +368,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// A helper method to set the loading state and notify listeners.
   void _setLoadingState(bool loading) {
     if (_isLoading != loading) {
       _isLoading = loading;

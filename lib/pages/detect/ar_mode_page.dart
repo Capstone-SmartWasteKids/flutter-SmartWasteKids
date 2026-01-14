@@ -70,7 +70,10 @@ class _ARModePageState extends State<ARModePage> {
 
       // 3. Kirim gambar ke WasteProvider untuk prediksi
       final wasteProvider = Provider.of<WasteProvider>(context, listen: false);
-      final success = await wasteProvider.predictWaste(file);
+      final success = await wasteProvider.predictWaste(
+        context: context,
+        imageFile: file,
+      );
 
       if (mounted) {
         setState(() {

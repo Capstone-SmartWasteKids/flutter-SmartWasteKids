@@ -52,13 +52,10 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   }
 
   Future<void> _pickImage() async {
-    final ImagePicker picker = ImagePicker();
+    final picker = ImagePicker();
     final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-
     if (image != null) {
-      setState(() {
-        _profileImage = File(image.path);
-      });
+      setState(() => _profileImage = File(image.path));
     }
   }
 
@@ -66,41 +63,30 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
     if (!_formKey.currentState!.validate()) return;
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final user = authProvider.user;
 
-    if (user == null) return;
-
-    // PERBAIKAN: Kirim userId dan token yang benar
-    final token = await authProvider.getToken();
-    if (token == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Token tidak ditemukan')),
-      );
-      return;
-    }
     final success = await authProvider.updateProfile(
       namaLengkap: _namaLengkapController.text,
       email: _emailController.text,
     );
 
-    if (mounted) {
-      if (success) {
-        showTopNotification(
-          context,
-          title: "Profil Diperbarui",
-          message: "Profil Anda berhasil diperbarui",
-          type: NotificationType.success,
-        );
-        await Future.delayed(const Duration(seconds: 2));
-        if (mounted) Navigator.pop(context);
-      } else {
-        showTopNotification(
-          context,
-          title: "Gagal Memperbarui",
-          message: authProvider.errorMessage,
-          type: NotificationType.error,
-        );
-      }
+    if (!mounted) return;
+
+    if (success) {
+      showTopNotification(
+        context,
+        title: "Profil Diperbarui",
+        message: "Profil Anda berhasil diperbarui",
+        type: NotificationType.success,
+      );
+      await Future.delayed(const Duration(seconds: 1));
+      if (mounted) Navigator.pop(context);
+    } else {
+      showTopNotification(
+        context,
+        title: "Gagal Memperbarui",
+        message: authProvider.errorMessage,
+        type: NotificationType.error,
+      );
     }
   }
 
@@ -108,46 +94,33 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
     if (!_passwordFormKey.currentState!.validate()) return;
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final user = authProvider.user;
 
-    if (user == null) return;
-
-    // PERBAIKAN: Kirim userId dan token yang benar
-    final token = await authProvider.getToken();
-    if (token == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Token tidak ditemukan')),
-      );
-      return;
-    }
     final success = await authProvider.changePassword(
       oldPassword: _currentPasswordController.text,
       newPassword: _newPasswordController.text,
     );
 
-    if (mounted) {
-      if (success) {
-        showTopNotification(
-          context,
-          title: "Password Diubah",
-          message: "Password Anda berhasil diubah",
-          type: NotificationType.success,
-        );
-        // Reset form
-        _currentPasswordController.clear();
-        _newPasswordController.clear();
-        _confirmPasswordController.clear();
-        setState(() {
-          _showPasswordForm = false;
-        });
-      } else {
-        showTopNotification(
-          context,
-          title: "Gagal Mengubah Password",
-          message: authProvider.errorMessage,
-          type: NotificationType.error,
-        );
-      }
+    if (!mounted) return;
+
+    if (success) {
+      showTopNotification(
+        context,
+        title: "Password Diubah",
+        message: "Password Anda berhasil diubah",
+        type: NotificationType.success,
+      );
+      // Reset form
+      _currentPasswordController.clear();
+      _newPasswordController.clear();
+      _confirmPasswordController.clear();
+      setState(() => _showPasswordForm = false);
+    } else {
+      showTopNotification(
+        context,
+        title: "Gagal Mengubah Password",
+        message: authProvider.errorMessage,
+        type: NotificationType.error,
+      );
     }
   }
 
@@ -164,7 +137,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         ),
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20.0),
+            padding: const EdgeInsets.all(20),
             child: Form(
               key: _formKey,
               child: Column(
@@ -192,7 +165,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                   _buildProfileForm(),
                   const SizedBox(height: 30),
 
-                  // Change Password Section
+                  // Password Section
                   _buildPasswordSection(),
                 ],
               ),
@@ -211,11 +184,11 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.white.withValues(alpha: 0.9),
+            color: AppColors.white.withOpacity(0.9),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
+                color: Colors.black.withOpacity(0.2),
                 blurRadius: 10,
                 offset: const Offset(0, 5),
               ),
@@ -226,13 +199,9 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
               // Avatar
               GestureDetector(
                 onTap: _pickImage,
-                child: Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryGreen.withValues(alpha: 0.2),
-                    shape: BoxShape.circle,
-                  ),
+                child: CircleAvatar(
+                  radius: 50,
+                  backgroundColor: AppColors.primaryGreen.withOpacity(0.2),
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
@@ -241,7 +210,6 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                           child: Image.file(_profileImage!,
                               width: 100, height: 100, fit: BoxFit.cover),
                         )
-                      // PERBAIKAN: Gunakan 'fotoProfile' dan tampilkan dari network jika ada
                       else if (user?.fotoProfile != null &&
                           user!.fotoProfile!.isNotEmpty)
                         ClipOval(
@@ -250,11 +218,6 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                             width: 100,
                             height: 100,
                             fit: BoxFit.cover,
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return const CircularProgressIndicator(
-                                  color: AppColors.primaryGreen);
-                            },
                             errorBuilder: (context, error, stackTrace) {
                               return Icon(Icons.person,
                                   color: AppColors.primaryGreen, size: 50);
@@ -274,8 +237,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                             color: AppColors.accentYellow,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(Icons.camera_alt,
-                              color: AppColors.primaryGreen, size: 16),
+                          child: const Icon(Icons.camera_alt,
+                              size: 16, color: AppColors.primaryGreen),
                         ),
                       ),
                     ],
@@ -289,12 +252,9 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 label: AppStrings.fullName,
                 controller: _namaLengkapController,
                 prefixIcon: Icons.person,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return AppStrings.fullNameRequired;
-                  }
-                  return null;
-                },
+                validator: (value) => value == null || value.isEmpty
+                    ? AppStrings.fullNameRequired
+                    : null,
               ),
               const SizedBox(height: 20),
 
@@ -305,13 +265,10 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 prefixIcon: Icons.email,
                 keyboardType: TextInputType.emailAddress,
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
+                  if (value == null || value.isEmpty)
                     return AppStrings.emailRequired;
-                  }
                   if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                      .hasMatch(value)) {
-                    return AppStrings.invalidEmail;
-                  }
+                      .hasMatch(value)) return AppStrings.invalidEmail;
                   return null;
                 },
               ),
@@ -337,11 +294,11 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.white.withValues(alpha: 0.9),
+            color: AppColors.white.withOpacity(0.9),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
+                color: Colors.black.withOpacity(0.2),
                 blurRadius: 10,
                 offset: const Offset(0, 5),
               ),
@@ -352,7 +309,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
             children: [
               Text("Keamanan", style: AppTextStyles.heading3),
               const SizedBox(height: 15),
-              if (_showPasswordForm) ...[
+              if (_showPasswordForm)
                 Form(
                   key: _passwordFormKey,
                   child: Column(
@@ -362,12 +319,9 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                         controller: _currentPasswordController,
                         prefixIcon: Icons.lock,
                         obscureText: true,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return "Password saat ini harus diisi";
-                          }
-                          return null;
-                        },
+                        validator: (value) => (value == null || value.isEmpty)
+                            ? "Password saat ini harus diisi"
+                            : null,
                       ),
                       const SizedBox(height: 15),
                       CustomInput(
@@ -376,12 +330,10 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                         prefixIcon: Icons.lock,
                         obscureText: true,
                         validator: (value) {
-                          if (value == null || value.isEmpty) {
+                          if (value == null || value.isEmpty)
                             return "Password baru harus diisi";
-                          }
-                          if (value.length < 6) {
+                          if (value.length < 6)
                             return "Password minimal 6 karakter";
-                          }
                           return null;
                         },
                       ),
@@ -392,12 +344,10 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                         prefixIcon: Icons.lock,
                         obscureText: true,
                         validator: (value) {
-                          if (value == null || value.isEmpty) {
+                          if (value == null || value.isEmpty)
                             return "Konfirmasi password harus diisi";
-                          }
-                          if (value != _newPasswordController.text) {
+                          if (value != _newPasswordController.text)
                             return "Password tidak cocok";
-                          }
                           return null;
                         },
                       ),
@@ -425,7 +375,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                     ],
                   ),
                 )
-              ] else ...[
+              else
                 CustomButton(
                   text: "Ubah Password",
                   onPressed: () => setState(() => _showPasswordForm = true),
@@ -433,7 +383,6 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                   textColor: AppColors.primaryGreen,
                   width: double.infinity,
                 ),
-              ],
             ],
           ),
         );

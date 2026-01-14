@@ -44,7 +44,7 @@ class ActivityProvider extends ChangeNotifier {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       if (authProvider.user == null) return;
 
-      final token = await authProvider.getToken();
+      final token = authProvider.token;
       if (token == null) {
         _errorMessage = 'Token tidak ditemukan';
         return;

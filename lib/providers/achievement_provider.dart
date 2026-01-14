@@ -40,7 +40,7 @@ class AchievementProvider extends ChangeNotifier {
 
     _setLoadingState();
     try {
-      final token = await authProvider.getToken();
+      final token = authProvider.token;
       if (token == null) {
         _errorMessage = 'Token tidak ditemukan';
         return;
@@ -62,7 +62,7 @@ class AchievementProvider extends ChangeNotifier {
     if (authProvider.user == null) return false;
 
     try {
-      final token = await authProvider.getToken();
+      final token = authProvider.token;
       if (token == null) {
         _errorMessage = 'Token tidak ditemukan';
         return false;

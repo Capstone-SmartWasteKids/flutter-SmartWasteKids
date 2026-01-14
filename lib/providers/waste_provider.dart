@@ -1,36 +1,48 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:smartwaste/core/network/api_service.dart';
 import 'package:smartwaste/models/waste_category_model.dart';
 import 'package:smartwaste/models/waste_item_model.dart';
+import 'auth_provider.dart';
 
 class WasteProvider extends ChangeNotifier {
   final ApiService _apiService = ApiService();
 
+  // --- State ---
   List<WasteCategory> _categories = [];
   List<WasteItem> _items = [];
   Map<String, dynamic>? _predictionResult;
   bool _isLoading = false;
   String _errorMessage = '';
 
-  // Getters
+  // --- Getters ---
   List<WasteCategory> get categories => _categories;
   List<WasteItem> get items => _items;
   Map<String, dynamic>? get predictionResult => _predictionResult;
   bool get isLoading => _isLoading;
   String get errorMessage => _errorMessage;
 
-  /// Mengambil semua kategori sampah dari server.
+  // =========================================================
+  // KATEGORI SAMPAH
+  // =========================================================
+
+  /// Mengambil semua kategori sampah dari server (PUBLIC API).
   Future<void> fetchCategories() async {
-    _setLoadingState();
+    _setLoadingState(true);
+    _errorMessage = '';
+
     try {
       final response = await _apiService.getWasteCategories();
+
       if (response['success']) {
         _categories = (response['data'] as List)
             .map((json) => WasteCategory.fromJson(json))
             .toList();
       } else {
-        _errorMessage = response['message'] ?? 'Gagal mengambil kategori';
+        _errorMessage =
+            response['message'] ?? 'Gagal mengambil kategori sampah';
       }
     } catch (e) {
       _errorMessage = 'Terjadi kesalahan: $e';
@@ -39,11 +51,18 @@ class WasteProvider extends ChangeNotifier {
     }
   }
 
-  /// Mengambil semua item sampah, bisa difilter berdasarkan kategori.
+  // =========================================================
+  // ITEM SAMPAH
+  // =========================================================
+
+  /// Mengambil item sampah, bisa difilter berdasarkan kategori (PUBLIC API).
   Future<void> fetchItems({String? categoryId}) async {
-    _setLoadingState();
+    _setLoadingState(true);
+    _errorMessage = '';
+
     try {
       final response = await _apiService.getWasteItems(categoryId: categoryId);
+
       if (response['success']) {
         _items = (response['data'] as List)
             .map((json) => WasteItem.fromJson(json))
@@ -58,21 +77,43 @@ class WasteProvider extends ChangeNotifier {
     }
   }
 
+  // =========================================================
+  // PREDICT WASTE (ML / PRIVATE API)
+  // =========================================================
+
   /// Mengirim gambar ke server untuk diprediksi jenis sampahnya.
-  Future<bool> predictWaste(File imageFile) async {
-    _setLoadingState();
-    _predictionResult = null; // Reset hasil sebelumnya
+  /// WAJIB login (menggunakan token JWT).
+  Future<bool> predictWaste({
+    required BuildContext context,
+    required File imageFile,
+  }) async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    if (authProvider.user == null) {
+      _errorMessage = 'User belum login';
+      return false;
+    }
+
+    _setLoadingState(true);
+    _errorMessage = '';
+    _predictionResult = null;
+
     try {
+      final token = authProvider.token;
+      if (token == null) {
+        _errorMessage = 'Token tidak ditemukan';
+        return false;
+      }
+
       final response = await _apiService.predictWaste(
         imageFile: imageFile,
-        token: 'dummy_token', // Ganti dengan token asli
+        token: token,
       );
 
       if (response['success']) {
         _predictionResult = response['data'];
         return true;
       } else {
-        _errorMessage = response['message'] ?? 'Prediksi gagal';
+        _errorMessage = response['message'] ?? 'Prediksi sampah gagal';
         return false;
       }
     } catch (e) {
@@ -83,8 +124,26 @@ class WasteProvider extends ChangeNotifier {
     }
   }
 
-  void _setLoadingState([bool loading = true]) {
-    _isLoading = loading;
+  // =========================================================
+  // UTIL
+  // =========================================================
+
+  void clearPrediction() {
+    _predictionResult = null;
     notifyListeners();
+  }
+
+  void clearError() {
+    if (_errorMessage.isNotEmpty) {
+      _errorMessage = '';
+      notifyListeners();
+    }
+  }
+
+  void _setLoadingState(bool loading) {
+    if (_isLoading != loading) {
+      _isLoading = loading;
+      notifyListeners();
+    }
   }
 }

@@ -7,7 +7,6 @@ import 'package:smartwaste/pages/detect/waste_description_page.dart';
 import 'package:smartwaste/providers/waste_provider.dart';
 import 'package:smartwaste/widgets/notification_widget.dart';
 
-/// Halaman kamera untuk mengambil foto sampah dan mendeteksinya.
 class CameraPage extends StatefulWidget {
   const CameraPage({super.key});
 
@@ -20,14 +19,18 @@ class _CameraPageState extends State<CameraPage> {
   late Future<void> _initializeControllerFuture;
   bool _isCameraInitialized = false;
   bool _isProcessing = false;
+  bool _isFlashOn = false;
 
   @override
   void initState() {
     super.initState();
-    // Dapatkan daftar kamera yang tersedia
-    availableCameras().then((cameras) {
+    _initializeCamera();
+  }
+
+  void _initializeCamera() async {
+    try {
+      final cameras = await availableCameras();
       if (cameras.isNotEmpty) {
-        // Gunakan kamera belakang secara default
         _cameraController = CameraController(
           cameras.firstWhere(
             (camera) => camera.lensDirection == CameraLensDirection.back,
@@ -36,77 +39,90 @@ class _CameraPageState extends State<CameraPage> {
           ResolutionPreset.high,
         );
         _initializeControllerFuture = _cameraController.initialize();
-        if (mounted) {
-          setState(() {
-            _isCameraInitialized = true;
-          });
-        }
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    // Pastikan untuk membuang controller saat widget dihapus
-    _cameraController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _onCaptureButtonPressed() async {
-    if (_isProcessing) return;
-
-    try {
-      // Ambil gambar
-      final XFile imageFile = await _cameraController.takePicture();
-      setState(() {
-        _isProcessing = true;
-      });
-
-      // Convert XFile to File
-      final file = File(imageFile.path);
-
-      // Kirim gambar ke WasteProvider untuk diprediksi
-      final wasteProvider = Provider.of<WasteProvider>(context, listen: false);
-      final success = await wasteProvider.predictWaste(file);
-
-      if (mounted) {
-        if (success && wasteProvider.predictionResult != null) {
-          // Jika prediksi berhasil, navigasi ke halaman deskripsi
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => WasteDescriptionPage(
-                imageData: wasteProvider.predictionResult!,
-                imageFile: imageFile,
-              ),
-            ),
-          );
-        } else {
-          // Jika gagal, tampilkan notifikasi error
-          showTopNotification(
-            context,
-            title: "Deteksi Gagal",
-            message: wasteProvider.errorMessage.isNotEmpty
-                ? wasteProvider.errorMessage
-                : 'Terjadi kesalahan.',
-            type: NotificationType.error,
-          );
-          setState(() {
-            _isProcessing = false;
-          });
-        }
+        await _initializeControllerFuture;
+        if (mounted) setState(() => _isCameraInitialized = true);
       }
     } catch (e) {
       if (mounted) {
         showTopNotification(
           context,
           title: "Error",
-          message: "Gagal mengambil gambar: $e",
+          message: "Gagal mengakses kamera: $e",
           type: NotificationType.error,
         );
-        setState(() {
-          _isProcessing = false;
-        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _cameraController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onCaptureButtonPressed() async {
+    if (_isProcessing || !_isCameraInitialized) return;
+    setState(() => _isProcessing = true);
+
+    try {
+      final XFile imageFile = await _cameraController.takePicture();
+      final file = File(imageFile.path);
+
+      final wasteProvider = Provider.of<WasteProvider>(context, listen: false);
+      final success = await wasteProvider.predictWaste(context: context, imageFile: file);
+
+      if (!mounted) return;
+
+      if (success && wasteProvider.predictionResult != null) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => WasteDescriptionPage(
+              imageFile: imageFile,
+              imageData: wasteProvider.predictionResult!,
+            ),
+          ),
+        );
+      } else {
+        showTopNotification(
+          context,
+          title: "Deteksi Gagal",
+          message: wasteProvider.errorMessage.isNotEmpty
+              ? wasteProvider.errorMessage
+              : 'Terjadi kesalahan.',
+          type: NotificationType.error,
+        );
+        setState(() => _isProcessing = false);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      showTopNotification(
+        context,
+        title: "Error",
+        message: "Gagal mengambil gambar: $e",
+        type: NotificationType.error,
+      );
+      setState(() => _isProcessing = false);
+    }
+  }
+
+  void _toggleFlash() async {
+    if (!_isCameraInitialized) return;
+
+    _isFlashOn = !_isFlashOn;
+    try {
+      await _cameraController.setFlashMode(
+        _isFlashOn ? FlashMode.torch : FlashMode.off,
+      );
+      if (mounted) setState(() {});
+    } catch (e) {
+      if (mounted) {
+        showTopNotification(
+          context,
+          title: "Error",
+          message: "Gagal mengubah flash: $e",
+          type: NotificationType.error,
+        );
       }
     }
   }
@@ -117,15 +133,12 @@ class _CameraPageState extends State<CameraPage> {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          // Preview Kamera
           FutureBuilder<void>(
             future: _initializeControllerFuture,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.done) {
                 if (snapshot.hasError) {
-                  return Center(
-                    child: Text('Error: ${snapshot.error}'),
-                  );
+                  return Center(child: Text('Error: ${snapshot.error}'));
                 }
                 return CameraPreview(_cameraController);
               } else {
@@ -133,42 +146,35 @@ class _CameraPageState extends State<CameraPage> {
               }
             },
           ),
-
-          // Overlay UI
           if (_isCameraInitialized)
             SafeArea(
               child: Column(
                 children: [
-                  // Header
                   Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Row(
                       children: [
                         IconButton(
                           onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.arrow_back,
-                              color: AppColors.white),
+                          icon: const Icon(Icons.arrow_back, color: AppColors.white),
                         ),
                         const Spacer(),
                         Text(
                           "Deteksi Sampah",
-                          style: AppTextStyles.heading2
-                              .copyWith(color: AppColors.white),
+                          style: AppTextStyles.heading2.copyWith(color: AppColors.white),
                         ),
                         const Spacer(),
-                        // Ikon placeholder untuk flash
                         IconButton(
-                          onPressed: () async {
-                            // TODO: Implementasikan logika flash
-                          },
-                          icon: Icon(Icons.flash_on, color: AppColors.white),
+                          onPressed: _toggleFlash,
+                          icon: Icon(
+                            _isFlashOn ? Icons.flash_off : Icons.flash_on,
+                            color: AppColors.white,
+                          ),
                         ),
                       ],
                     ),
                   ),
                   const Spacer(),
-
-                  // Indikator Area Deteksi
                   Container(
                     width: 250,
                     height: 250,
@@ -185,14 +191,11 @@ class _CameraPageState extends State<CameraPage> {
                           )
                         : null,
                   ),
-
                   const Spacer(),
-
-                  // Tombol Capture
                   Padding(
                     padding: const EdgeInsets.only(bottom: 30.0),
                     child: GestureDetector(
-                      onTap: _isProcessing ? null : _onCaptureButtonPressed,
+                      onTap: _onCaptureButtonPressed,
                       child: Container(
                         width: 80,
                         height: 80,
