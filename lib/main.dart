@@ -1,34 +1,72 @@
-import 'package:flutter/material.dart';
-import 'pages/auth/login.dart';
-import 'pages/home/homepage.dart';
-import 'pages/achivement/achievement_page.dart';
-import 'pages/profile/profile_page.dart';
-import 'pages/detect/camera.dart';
+// lib/main.dart
 
-void main() {
-  runApp(const SmartWasteKidsApp());
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:provider/provider.dart';
+import 'package:smartwaste/pages/auth/login_page.dart';
+import 'package:smartwaste/pages/home/home_page.dart';
+import 'package:smartwaste/providers/auth_provider.dart';
+import 'package:smartwaste/providers/providers.dart';
+import 'package:smartwaste/theme/app_theme.dart';
+
+// Fungsi main untuk menjalankan aplikasi
+void main() async {
+  // Pastikan binding Flutter sudah terinisialisasi
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Inisialisasi Firebase
+  await Firebase.initializeApp();
+
+  // Jalankan aplikasi
+  runApp(const MyApp());
 }
 
-class SmartWasteKidsApp extends StatelessWidget {
-  const SmartWasteKidsApp({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'SmartWasteKids',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.green,
-        scaffoldBackgroundColor: Colors.lightBlue[50],
-        visualDensity: VisualDensity.adaptivePlatformDensity,
+    return AppProviders(
+      child: MaterialApp(
+        title: 'SmartWaste Kids',
+
+        // --- BARIS INI YANG MENYEMBUNYIKAN BANNER DEBUG ---
+        debugShowCheckedModeBanner: false,
+        // ----------------------------------------------------
+
+        // Gunakan tema yang sudah kita buat
+        theme: AppTheme.themeData,
+
+        // Halaman awal aplikasi, akan ditentukan oleh AuthWrapper
+        home: const AuthWrapper(),
       ),
-      home: const LoginPage(),
-      routes: {
-        '/login': (_) => const LoginPage(),
-        '/homepage': (_) => const Homepage(),
-        '/achievement': (_) => const AchievementPage(),
-        '/profile': (_) => const ProfilePage(),
-        '/detect': (_) => const CameraPage(),
+    );
+  }
+}
+
+class AuthWrapper extends StatelessWidget {
+  const AuthWrapper({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AuthProvider>(
+      builder: (context, authProvider, child) {
+        // Tampilkan indikator loading saat proses autentikasi sedang berjalan
+        if (authProvider.isLoading) {
+          return const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+
+        // Jika pengguna terautentikasi, tampilkan HomePage
+        if (authProvider.isAuthenticated) {
+          return const HomePage();
+        }
+
+        // Jika tidak, tampilkan LoginPage
+        return const LoginPage();
       },
     );
   }
