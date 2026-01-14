@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart'; // 1. Import Firebase Core
+import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:smartwaste/service/service_locator.dart';
+
+// 🔥 TAMBAHKAN INI
+import 'firebase_options.dart';
 
 // Import Services
 import 'package:smartwaste/service/auth_service.dart';
@@ -22,21 +25,16 @@ import 'package:smartwaste/providers/education_provider.dart';
 // Import App
 import 'package:smartwaste/app.dart';
 
-// Import Screens
-import 'package:smartwaste/screens/auth_wrapper.dart';
-
-// 2. Fungsi main menjadi async untuk menjalankan inisialisasi asinkron
 Future<void> main() async {
-  // 3. Pastikan Flutter binding sudah diinisialisasi sebelum operasi asinkron lainnya
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 4. Inisialisasi Firebase
-  await Firebase.initializeApp();
+  // ✅ INISIALISASI FIREBASE YANG BENAR
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
-  // 5. Inisialisasi service locator (untuk dependency injection)
   await setupLocator();
 
-  // 6. Jalankan aplikasi
   runApp(const MyApp());
 }
 
@@ -47,7 +45,6 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // Suntikkan service dari locator ke dalam provider
         ChangeNotifierProvider(
           create: (_) => AuthProvider(locator.get<AuthService>()),
         ),
