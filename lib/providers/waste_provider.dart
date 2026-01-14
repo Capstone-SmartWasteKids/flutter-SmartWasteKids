@@ -1,149 +1,82 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart';
+// lib/providers/waste_provider.dart
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:smartwaste/core/network/api_service.dart';
-import 'package:smartwaste/models/waste_category_model.dart';
-import 'package:smartwaste/models/waste_item_model.dart';
-import 'auth_provider.dart';
+import 'package:smartwaste/models/models.dart';
+import 'package:smartwaste/service/api.dart';
 
-class WasteProvider extends ChangeNotifier {
-  final ApiService _apiService = ApiService();
+import 'package:smartwaste/providers/auth_provider.dart';
 
-  // --- State ---
+class WasteProvider with ChangeNotifier {
   List<WasteCategory> _categories = [];
   List<WasteItem> _items = [];
-  Map<String, dynamic>? _predictionResult;
-  bool _isLoading = false;
-  String _errorMessage = '';
+  bool _isLoadingCategories = false;
+  bool _isLoadingItems = false;
+  String? _errorMessage;
 
-  // --- Getters ---
+  // Getters
   List<WasteCategory> get categories => _categories;
   List<WasteItem> get items => _items;
-  Map<String, dynamic>? get predictionResult => _predictionResult;
-  bool get isLoading => _isLoading;
-  String get errorMessage => _errorMessage;
+  bool get isLoadingCategories => _isLoadingCategories;
+  bool get isLoadingItems => _isLoadingItems;
+  String? get errorMessage => _errorMessage;
 
-  // =========================================================
-  // KATEGORI SAMPAH
-  // =========================================================
+  void _setError(String? message) {
+    _errorMessage = message;
+    notifyListeners();
+  }
 
-  /// Mengambil semua kategori sampah dari server (PUBLIC API).
   Future<void> fetchCategories() async {
-    _setLoadingState(true);
-    _errorMessage = '';
+    _isLoadingCategories = true;
+    notifyListeners();
 
     try {
-      final response = await _apiService.getWasteCategories();
-
+      final response = await Api.wasteService.getCategories();
       if (response['success']) {
         _categories = (response['data'] as List)
             .map((json) => WasteCategory.fromJson(json))
             .toList();
       } else {
-        _errorMessage =
-            response['message'] ?? 'Gagal mengambil kategori sampah';
+        _setError(response['message']);
       }
     } catch (e) {
-      _errorMessage = 'Terjadi kesalahan: $e';
+      _setError('Gagal memuat kategori: $e');
     } finally {
-      _setLoadingState(false);
+      _isLoadingCategories = false;
+      notifyListeners();
     }
   }
 
-  // =========================================================
-  // ITEM SAMPAH
-  // =========================================================
-
-  /// Mengambil item sampah, bisa difilter berdasarkan kategori (PUBLIC API).
   Future<void> fetchItems({String? categoryId}) async {
-    _setLoadingState(true);
-    _errorMessage = '';
+    _isLoadingItems = true;
+    notifyListeners();
 
     try {
-      final response = await _apiService.getWasteItems(categoryId: categoryId);
-
+      final response = await Api.wasteService.getItems(categoryId: categoryId);
       if (response['success']) {
         _items = (response['data'] as List)
             .map((json) => WasteItem.fromJson(json))
             .toList();
       } else {
-        _errorMessage = response['message'] ?? 'Gagal mengambil item sampah';
+        _setError(response['message']);
       }
     } catch (e) {
-      _errorMessage = 'Terjadi kesalahan: $e';
+      _setError('Gagal memuat item sampah: $e');
     } finally {
-      _setLoadingState(false);
+      _isLoadingItems = false;
+      notifyListeners();
     }
   }
 
-  // =========================================================
-  // PREDICT WASTE (ML / PRIVATE API)
-  // =========================================================
-
-  /// Mengirim gambar ke server untuk diprediksi jenis sampahnya.
-  /// WAJIB login (menggunakan token JWT).
-  Future<bool> predictWaste({
-    required BuildContext context,
-    required File imageFile,
-  }) async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    if (authProvider.user == null) {
-      _errorMessage = 'User belum login';
-      return false;
-    }
-
-    _setLoadingState(true);
-    _errorMessage = '';
-    _predictionResult = null;
+  Future<void> logActivity(BuildContext context, {required int wasteId}) async {
+    final token = Provider.of<AuthProvider>(context, listen: false).token;
+    if (token == null) return;
 
     try {
-      final token = authProvider.token;
-      if (token == null) {
-        _errorMessage = 'Token tidak ditemukan';
-        return false;
-      }
-
-      final response = await _apiService.predictWaste(
-        imageFile: imageFile,
-        token: token,
-      );
-
-      if (response['success']) {
-        _predictionResult = response['data'];
-        return true;
-      } else {
-        _errorMessage = response['message'] ?? 'Prediksi sampah gagal';
-        return false;
-      }
+      await Api.wasteService.logActivity(token: token, wasteId: wasteId);
+      // Bisa tambahkan logika untuk refresh user points di AuthProvider/UserProvider
     } catch (e) {
-      _errorMessage = 'Terjadi kesalahan: $e';
-      return false;
-    } finally {
-      _setLoadingState(false);
-    }
-  }
-
-  // =========================================================
-  // UTIL
-  // =========================================================
-
-  void clearPrediction() {
-    _predictionResult = null;
-    notifyListeners();
-  }
-
-  void clearError() {
-    if (_errorMessage.isNotEmpty) {
-      _errorMessage = '';
-      notifyListeners();
-    }
-  }
-
-  void _setLoadingState(bool loading) {
-    if (_isLoading != loading) {
-      _isLoading = loading;
-      notifyListeners();
+      _setError('Gagal mencatat aktivitas: $e');
     }
   }
 }

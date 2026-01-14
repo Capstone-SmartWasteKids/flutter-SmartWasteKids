@@ -1,40 +1,42 @@
+// lib/providers/education_provider.dart
+
 import 'package:flutter/foundation.dart';
-import 'package:smartwaste/core/network/api_service.dart';
-import 'package:smartwaste/models/education_model.dart';
+import 'package:smartwaste/models/models.dart';
+import 'package:smartwaste/service/api.dart';
 
-class EducationProvider extends ChangeNotifier {
-  final ApiService _apiService = ApiService();
-
+class EducationProvider with ChangeNotifier {
   List<EducationContent> _contents = [];
   bool _isLoading = false;
-  String _errorMessage = '';
+  String? _errorMessage;
 
   // Getters
   List<EducationContent> get contents => _contents;
   bool get isLoading => _isLoading;
-  String get errorMessage => _errorMessage;
+  String? get errorMessage => _errorMessage;
 
-  /// Mengambil semua konten edukasi.
+  void _setError(String? message) {
+    _errorMessage = message;
+    notifyListeners();
+  }
+
   Future<void> fetchContents() async {
-    _setLoadingState();
+    _isLoading = true;
+    notifyListeners();
+
     try {
-      final response = await _apiService.getEducationContents();
+      final response = await Api.educationService.getContents();
       if (response['success']) {
         _contents = (response['data'] as List)
             .map((json) => EducationContent.fromJson(json))
             .toList();
       } else {
-        _errorMessage = response['message'] ?? 'Gagal mengambil konten edukasi';
+        _setError(response['message']);
       }
     } catch (e) {
-      _errorMessage = 'Terjadi kesalahan: $e';
+      _setError('Gagal memuat konten edukasi: $e');
     } finally {
-      _setLoadingState(false);
+      _isLoading = false;
+      notifyListeners();
     }
-  }
-
-  void _setLoadingState([bool loading = true]) {
-    _isLoading = loading;
-    notifyListeners();
   }
 }

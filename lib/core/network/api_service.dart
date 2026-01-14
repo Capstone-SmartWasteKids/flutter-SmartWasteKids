@@ -164,18 +164,16 @@ class ApiService {
 
   // User endpoints
   Future<Map<String, dynamic>> getUserProfile({
-    required String userId,
     required String token,
   }) async {
     return _makeRequest(
-      url: '${ApiConstants.getUserProfile}?user_id=$userId',
+      url: ApiConstants.getUserProfile,
       method: 'GET',
       headers: {'Authorization': 'Bearer $token'},
     );
   }
 
   Future<Map<String, dynamic>> updateUserProfile({
-    required String userId,
     required String token,
     required Map<String, dynamic> userData,
   }) async {
@@ -183,21 +181,33 @@ class ApiService {
       url: ApiConstants.updateUserProfile,
       method: 'PUT',
       headers: {'Authorization': 'Bearer $token'},
-      body: {
-        'user_id': userId,
-        ...userData,
-      },
+      body: userData,
     );
   }
 
   Future<Map<String, dynamic>> getUserActivities({
-    required String userId,
     required String token,
   }) async {
     return _makeRequest(
-      url: '${ApiConstants.getUserActivities}?user_id=$userId',
+      url: ApiConstants.getUserActivities,
       method: 'GET',
       headers: {'Authorization': 'Bearer $token'},
+    );
+  }
+
+  Future<Map<String, dynamic>> changePassword({
+    required String token,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.changePassword,
+      method: 'PUT',
+      headers: {'Authorization': 'Bearer $token'},
+      body: {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      },
     );
   }
 
@@ -233,7 +243,6 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> logActivity({
-    required String userId,
     required String token,
     required int wasteId,
   }) async {
@@ -242,7 +251,6 @@ class ApiService {
       method: 'POST',
       headers: {'Authorization': 'Bearer $token'},
       body: {
-        'user_id': userId,
         'waste_id': wasteId,
       },
     );
@@ -258,18 +266,16 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> getUserAchievements({
-    required String userId,
     required String token,
   }) async {
     return _makeRequest(
-      url: '${ApiConstants.getUserAchievements}?user_id=$userId',
+      url: ApiConstants.getUserAchievements,
       method: 'GET',
       headers: {'Authorization': 'Bearer $token'},
     );
   }
 
   Future<Map<String, dynamic>> unlockAchievement({
-    required String userId,
     required String token,
     required int achievementId,
   }) async {
@@ -278,7 +284,6 @@ class ApiService {
       method: 'POST',
       headers: {'Authorization': 'Bearer $token'},
       body: {
-        'user_id': userId,
         'achievement_id': achievementId,
       },
     );
@@ -322,144 +327,14 @@ class ApiService {
     );
   }
 
-  // --- METODE YANG TELAH DIPERBAIKI ---
-
-  // Upload profile photo
-  Future<Map<String, dynamic>> uploadProfilePhoto({
-    required String userId,
-    required String token,
-    required File imageFile,
-  }) async {
-    try {
-      // Buat request multipart untuk upload file
-      var request = http.MultipartRequest(
-        'POST',
-        Uri.parse(ApiConstants.uploadProfilePhoto),
-      );
-
-      // Tambahkan header otorisasi
-      request.headers['Authorization'] = 'Bearer $token';
-
-      // Tambahkan user_id ke field form
-      request.fields['user_id'] = userId;
-
-      // Tambahkan file ke request
-      // 'photo' adalah key yang diharapkan oleh server
-      request.files
-          .add(await http.MultipartFile.fromPath('photo', imageFile.path));
-
-      // Kirim request
-      var streamedResponse = await request.send().timeout(
-            const Duration(seconds: _timeoutSeconds),
-          );
-
-      // Dapatkan response
-      var response = await http.Response.fromStream(streamedResponse);
-
-      // Gunakan _handleResponse yang sudah ada untuk memproses response
-      return _handleResponse(response);
-    } on SocketException {
-      return {
-        'success': false,
-        'message': 'No Internet connection',
-      };
-    } on HttpException {
-      return {
-        'success': false,
-        'message': 'Couldn\'t find the server',
-      };
-    } on FormatException {
-      return {
-        'success': false,
-        'message': 'Bad response format',
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Unexpected error: $e',
-      };
-    }
-  }
-
-  // Change password
-  Future<Map<String, dynamic>> changePassword({
-    required String userId,
-    required String token,
-    required String currentPassword,
-    required String newPassword,
-  }) async {
-    return _makeRequest(
-      url: ApiConstants.userPassword(userId),
-      method: 'PUT',
-      headers: {'Authorization': 'Bearer $token'},
-      body: {
-        'current_password': currentPassword,
-        'new_password': newPassword,
-      },
-    );
-  }
-
-  // Link Google account
-  Future<Map<String, dynamic>> linkGoogleAccount({
-    required String userId,
-    required String token,
-    required String email,
-    required String googleId,
-  }) async {
-    return _makeRequest(
-      url: ApiConstants.linkGoogle(userId),
-      method: 'POST',
-      headers: {'Authorization': 'Bearer $token'},
-      body: {
-        'email': email,
-        'google_id': googleId,
-      },
-    );
-  }
-
-  // Unlink Google account
-  Future<Map<String, dynamic>> unlinkGoogleAccount({
-    required String userId,
-    required String token,
-  }) async {
-    return _makeRequest(
-      url: ApiConstants.unlinkGoogle(userId),
-      method: 'POST',
-      headers: {'Authorization': 'Bearer $token'},
-    );
-  }
-
-  // --- METODE BARU UNTUK FITUR TAMBAHAN ---
-
   // History endpoints
   Future<Map<String, dynamic>> getHistoryWaste({
-    required String userId,
     required String token,
-  }) async {
-    return _makeRequest(
-      url: '${ApiConstants.getHistoryWaste}?user_id=$userId',
-      method: 'GET',
-      headers: {'Authorization': 'Bearer $token'},
-    );
-  }
-
-  Future<Map<String, dynamic>> addHistoryWaste({
-    required String userId,
-    required String token,
-    required int wasteId,
-    required int categoryId,
-    int jumlah = 1,
   }) async {
     return _makeRequest(
       url: ApiConstants.getHistoryWaste,
-      method: 'POST',
+      method: 'GET',
       headers: {'Authorization': 'Bearer $token'},
-      body: {
-        'user_id': userId,
-        'waste_id': wasteId,
-        'category_id': categoryId,
-        'jumlah': jumlah,
-      },
     );
   }
 
@@ -473,11 +348,10 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> getUserLevel({
-    required String userId,
     required String token,
   }) async {
     return _makeRequest(
-      url: ApiConstants.getUserLevel(userId),
+      url: ApiConstants.getUserLevel,
       method: 'GET',
       headers: {'Authorization': 'Bearer $token'},
     );
@@ -485,15 +359,10 @@ class ApiService {
 
   // Activity endpoints
   Future<Map<String, dynamic>> getActivity({
-    String? userId,
     required String token,
   }) async {
-    String url = ApiConstants.activity;
-    if (userId != null) {
-      url += '?user_id=$userId';
-    }
     return _makeRequest(
-      url: url,
+      url: ApiConstants.activity,
       method: 'GET',
       headers: {'Authorization': 'Bearer $token'},
     );
@@ -501,11 +370,10 @@ class ApiService {
 
   // Leaderboard endpoint
   Future<Map<String, dynamic>> getLeaderboard({
-    required String userId,
     required String token,
   }) async {
     return _makeRequest(
-      url: '${ApiConstants.leaderboard}?user_id=$userId',
+      url: ApiConstants.leaderboard,
       method: 'GET',
       headers: {'Authorization': 'Bearer $token'},
     );
@@ -562,5 +430,88 @@ class ApiService {
         'message': 'Unexpected error: $e',
       };
     }
+  }
+
+  // Upload profile photo
+  Future<Map<String, dynamic>> uploadProfilePhoto({
+    required String token,
+    required File imageFile,
+  }) async {
+    try {
+      // Buat request multipart untuk upload file
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse(ApiConstants.uploadProfilePhoto),
+      );
+
+      // Tambahkan header otorisasi
+      request.headers['Authorization'] = 'Bearer $token';
+
+      // Tambahkan file ke request
+      // 'photo' adalah key yang diharapkan oleh server
+      request.files
+          .add(await http.MultipartFile.fromPath('photo', imageFile.path));
+
+      // Kirim request
+      var streamedResponse = await request.send().timeout(
+            const Duration(seconds: _timeoutSeconds),
+          );
+
+      // Dapatkan response
+      var response = await http.Response.fromStream(streamedResponse);
+
+      // Gunakan _handleResponse yang sudah ada untuk memproses response
+      return _handleResponse(response);
+    } on SocketException {
+      return {
+        'success': false,
+        'message': 'No Internet connection',
+      };
+    } on HttpException {
+      return {
+        'success': false,
+        'message': 'Couldn\'t find the server',
+      };
+    } on FormatException {
+      return {
+        'success': false,
+        'message': 'Bad response format',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Unexpected error: $e',
+      };
+    }
+  }
+
+  // Link Google account
+  Future<Map<String, dynamic>> linkGoogleAccount({
+    required String userId,
+    required String token,
+    required String email,
+    required String googleId,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.linkGoogle(userId),
+      method: 'POST',
+      headers: {'Authorization': 'Bearer $token'},
+      body: {
+        'email': email,
+        'google_id': googleId,
+      },
+    );
+  }
+
+  // Unlink Google account
+  Future<Map<String, dynamic>> unlinkGoogleAccount({
+    required String userId,
+    required String token,
+  }) async {
+    return _makeRequest(
+      url: ApiConstants.unlinkGoogle(userId),
+      method: 'POST',
+      headers: {'Authorization': 'Bearer $token'},
+    );
   }
 }

@@ -1,25 +1,53 @@
+// lib/pages/auth/login_page.dart
+
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:lottie/lottie.dart';
-import 'package:smartwaste/constants/app_constants.dart';
+import 'package:provider/provider.dart';
 import 'package:smartwaste/pages/auth/register_page.dart';
 import 'package:smartwaste/pages/auth/forgot_password_page.dart';
 import 'package:smartwaste/providers/auth_provider.dart';
-import 'package:smartwaste/widgets/custom_button.dart';
-import 'package:smartwaste/widgets/custom_input.dart';
-import 'package:smartwaste/widgets/notification_widget.dart';
+import 'package:smartwaste/theme/app_theme.dart';
+import 'package:smartwaste/widgets/common/custom_button.dart';
+import 'package:smartwaste/widgets/common/custom_text_field.dart';
+
+// 1. Enum untuk mengatur status tampilan
+enum _ViewState { waving, loginForm }
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  LoginPageState createState() => LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
-  final TextEditingController _usernameController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+class LoginPageState extends State<LoginPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _isObscure = true;
+
+  // 2. Variabel untuk mengontrol tampilan saat ini
+  late _ViewState _currentView;
+
+  @override
+  void initState() {
+    super.initState();
+    // 3. Set tampilan awal adalah animasi
+    _currentView = _ViewState.waving;
+    // 4. Jalankan timer untuk beralih ke form setelah 3 detik
+    _switchToFormAfterDelay();
+  }
+
+  void _switchToFormAfterDelay() {
+    Future.delayed(const Duration(seconds: 3), () {
+      // Pastikan widget masih ada (mounted) sebelum memanggil setState
+      if (mounted) {
+        setState(() {
+          _currentView = _ViewState.loginForm;
+        });
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -28,83 +56,46 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  /// Menangani proses login dengan username dan password.
   Future<void> _login() async {
-    // 1. Validasi form terlebih dahulu
-    if (!_formKey.currentState!.validate()) return;
+    if (_formKey.currentState!.validate()) {
+      final authProvider = context.read<AuthProvider>();
+      final success = await authProvider.login(
+        username: _usernameController.text.trim(),
+        password: _passwordController.text,
+      );
 
-    // 2. Dapatkan instance AuthProvider tanpa mendengarkan perubahan (listen: false)
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-
-    // 3. Bersihkan error sebelumnya
-    authProvider.clearError();
-
-    // 4. Panggil metode login dari AuthProvider
-    final success = await authProvider.login(
-      username: _usernameController.text,
-      password: _passwordController.text,
-    );
-
-    // 5. Tangani hasil dari proses login
-    if (success) {
-      final user = authProvider.user;
-      if (user != null && mounted) {
-        // Tampilkan notifikasi sukses
-        showTopSuccessNotification(context, nama: user.namaLengkap);
-
-        // Tunggu sebentar agar notifikasi terlihat
-        await Future.delayed(const Duration(seconds: 2));
-
-        // Navigasi ke halaman utama dan ganti seluruh stack
-        if (mounted) {
-          Navigator.of(context).pushNamedAndRemoveUntil(
-            '/home', // Gunakan rute bernama
-            (Route<dynamic> route) => false,
-          );
-        }
-      }
-    } else {
-      // Jika login gagal, tampilkan pesan error dari AuthProvider
-      if (mounted) {
-        showTopNotification(
-          context,
-          title: AppStrings.loginFailed,
-          message: authProvider.errorMessage,
-          type: NotificationType.error,
+      if (!success && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content:
+                Text(authProvider.errorMessage ?? 'Login gagal, coba lagi ya!'),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
         );
       }
     }
   }
 
-  /// Menangani proses login dengan Google.
   Future<void> _loginWithGoogle() async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    authProvider.clearError();
+    final authProvider = context.read<AuthProvider>();
+    final success = await authProvider.signInWithGoogle();
 
-    final success = await authProvider.loginWithGoogle();
-
-    if (success && mounted) {
-      final user = authProvider.user;
-      if (user != null) {
-        showTopSuccessNotification(context, nama: user.namaLengkap);
-        await Future.delayed(const Duration(seconds: 2));
-
-        if (mounted) {
-          Navigator.of(context).pushNamedAndRemoveUntil(
-            '/home',
-            (Route<dynamic> route) => false,
-          );
-        }
-      }
-    } else {
-      if (mounted) {
-        showTopNotification(
-          context,
-          title: AppStrings.loginFailed,
-          message: authProvider.errorMessage,
-          type: NotificationType.error,
-        );
-      }
+    if (!success && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+              authProvider.errorMessage ?? 'Login Google gagal, coba lagi ya!'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
     }
   }
 
@@ -112,282 +103,335 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.primaryGreen, AppColors.secondaryGreen],
+            colors: [
+              const Color(0xFF0D3D0D), // Very dark green
+              const Color(0xFF1A5C1A), // Dark green
+              const Color(0xFF2E7D32), // Medium dark green
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
         ),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.only(
-                top: 80.0, bottom: 20.0, right: 10.0, left: 10.0),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: MediaQuery.of(context).size.height - 40,
+        // 5. Gunakan AnimatedSwitcher untuk transisi antar widget
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 800), // Durasi transisi
+            transitionBuilder: (Widget child, Animation<double> animation) {
+              // Gunakan FadeTransition untuk perpindahan yang lembut
+              return FadeTransition(
+                opacity: animation,
+                child: child,
+              );
+            },
+            child:
+                _buildCurrentView(), // Bangun widget berdasarkan status saat ini
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 6. Fungsi untuk membangun widget yang sesuai
+  Widget _buildCurrentView() {
+    // Berikan ValueKey yang unik agar AnimatedSwitcher tahu bahwa widget berubah
+    switch (_currentView) {
+      case _ViewState.waving:
+        return const WavingAnimationView(key: ValueKey('waving_animation'));
+      case _ViewState.loginForm:
+        return LoginFormView(
+          key: const ValueKey('login_form'),
+          formKey: _formKey,
+          usernameController: _usernameController,
+          passwordController: _passwordController,
+          isObscure: _isObscure,
+          onObscureChanged: () {
+            setState(() {
+              _isObscure = !_isObscure;
+            });
+          },
+          onLogin: _login,
+          onLoginWithGoogle: _loginWithGoogle,
+        );
+    }
+  }
+}
+
+// Widget terpisah untuk menampilkan animasi agar kode lebih bersih
+class WavingAnimationView extends StatelessWidget {
+  const WavingAnimationView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Lottie.asset(
+      'assets/animations/waving-hand.json',
+      width: 250,
+      height: 250,
+      repeat: true,
+    );
+  }
+}
+
+// Widget terpisah untuk form login
+class LoginFormView extends StatelessWidget {
+  const LoginFormView({
+    super.key,
+    required this.formKey,
+    required this.usernameController,
+    required this.passwordController,
+    required this.isObscure,
+    required this.onObscureChanged,
+    required this.onLogin,
+    required this.onLoginWithGoogle,
+  });
+
+  final GlobalKey<FormState> formKey;
+  final TextEditingController usernameController;
+  final TextEditingController passwordController;
+  final bool isObscure;
+  final VoidCallback onObscureChanged;
+  final Future<void> Function() onLogin;
+  final Future<void> Function() onLoginWithGoogle;
+
+  @override
+  Widget build(BuildContext context) {
+    final inputDecoration = InputDecoration(
+      filled: true,
+      fillColor: Colors.white.withValues(alpha: 0.1),
+      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+      labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.9)),
+      prefixIconColor: Colors.white,
+      suffixIconColor: Colors.white,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.5)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Colors.white, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Colors.redAccent, width: 2),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Colors.redAccent, width: 2),
+      ),
+    );
+
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Form(
+          key: formKey,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Hai, Sobat Hijau! 👋',
+                style: AppTextStyles.headline1.copyWith(
+                  fontSize: 32,
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  shadows: [
+                    Shadow(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      offset: const Offset(0, 2),
+                      blurRadius: 4,
+                    ),
+                  ],
+                ),
+                textAlign: TextAlign.center,
               ),
-              child: IntrinsicHeight(
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Animation
-                      Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Container(
-                            width: 200,
-                            height: 30,
-                            decoration: BoxDecoration(
-                              color: AppColors.white.withValues(alpha: 0.2),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          Lottie.asset(
-                            'assets/animations/waving-hand.json',
-                            height: 150,
-                            repeat: true,
-                          ),
-                          Positioned(
-                            top: 10,
-                            right: 20,
-                            child: Icon(
-                              Icons.star,
-                              color: AppColors.accentYellow,
-                              size: 30,
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 15,
-                            left: 15,
-                            child: Icon(
-                              Icons.star,
-                              color: AppColors.accentYellow,
-                              size: 25,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 30),
-
-                      // App Title
-                      const Text(
-                        AppStrings.appName,
-                        style: AppTextStyles.heading1,
-                      ),
-                      const SizedBox(height: 50),
-
-                      // Username Input
-                      CustomInput(
-                        label: AppStrings.username,
-                        controller: _usernameController,
-                        prefixIcon: Icons.person,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return AppStrings.usernameRequired;
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Password Input
-                      CustomInput(
-                        label: AppStrings.password,
-                        controller: _passwordController,
-                        obscureText: true,
-                        prefixIcon: Icons.lock,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return AppStrings.passwordRequired;
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 30),
-
-                      // Forgot Password
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const ForgotPasswordPage(),
-                              ),
-                            );
-                          },
-                          child: Text(
-                            AppStrings.forgotPassword,
-                            style: TextStyle(
-                              color: AppColors.accentYellow,
-                              fontWeight: FontWeight.bold,
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Login Button
-                      Consumer<AuthProvider>(
-                        builder: (context, authProvider, child) {
-                          return CustomButton(
-                            text: AppStrings.login,
-                            onPressed:
-                                authProvider.isLoading ? null : () => _login(),
-                            isLoading: authProvider.isLoading,
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Divider
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Divider(
-                                color: AppColors.white.withValues(alpha: 0.5)),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            child: Text(
-                              AppStrings.or,
-                              style: TextStyle(
-                                color: AppColors.white.withValues(alpha: 0.7),
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Divider(
-                                color: AppColors.white.withValues(alpha: 0.5)),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Google Login Button
-                      Consumer<AuthProvider>(
-                        builder: (context, authProvider, child) {
-                          return Container(
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: AppColors.white,
-                              borderRadius: BorderRadius.circular(30),
-                              border: Border.all(color: AppColors.grey),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.2),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: authProvider.isLoading
-                                    ? null
-                                    : _loginWithGoogle,
-                                borderRadius: BorderRadius.circular(30),
-                                child: Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 15),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        Icons.g_mobiledata,
-                                        color: Colors.blue,
-                                        size: 30,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Text(
-                                        AppStrings.loginWithGoogle,
-                                        style: AppTextStyles.body1.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // Register Link
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            AppStrings.dontHaveAccount,
-                            style: TextStyle(
-                              color: AppColors.white.withValues(alpha: 0.8),
-                              fontSize: 16,
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const RegisterPage(),
-                                ),
-                              );
-                            },
-                            child: Text(
-                              AppStrings.register,
-                              style: TextStyle(
-                                color: AppColors.accentYellow,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Spacer(),
-
-                      // Footer
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 30),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.eco,
-                              color: AppColors.accentYellow,
-                              size: 24,
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              Icons.eco,
-                              color: AppColors.accentYellow,
-                              size: 24,
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              Icons.eco,
-                              color: AppColors.accentYellow,
-                              size: 24,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+              const SizedBox(height: 8),
+              Text(
+                'Ayo login dan buat bumi kita hijau!',
+                style: AppTextStyles.bodyText1.copyWith(
+                  color: Colors.white.withValues(alpha: 0.9),
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 40),
+              TextFormField(
+                controller: usernameController,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Username nggak boleh kosong, ya!';
+                  }
+                  return null;
+                },
+                style: const TextStyle(fontSize: 16, color: Colors.white),
+                cursorColor: Colors.white,
+                decoration: inputDecoration.copyWith(
+                  labelText: 'Username',
+                  prefixIcon: const Icon(Icons.person_outline_rounded),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: passwordController,
+                obscureText: isObscure,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Password nggak boleh kosong, ya!';
+                  }
+                  return null;
+                },
+                style: const TextStyle(fontSize: 16, color: Colors.white),
+                cursorColor: Colors.white,
+                decoration: inputDecoration.copyWith(
+                  labelText: 'Password',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      isObscure ? Icons.visibility : Icons.visibility_off,
+                    ),
+                    onPressed: onObscureChanged,
                   ),
                 ),
               ),
-            ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ForgotPasswordPage(),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    'Lupa Password?',
+                    style: AppTextStyles.bodyText2.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Consumer<AuthProvider>(
+                builder: (context, authProvider, child) {
+                  return SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: authProvider.isLoading ? null : onLogin,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF1A5C1A),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: authProvider.isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                color: Color(0xFF1A5C1A),
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Text(
+                              'LOGIN',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      color: Colors.white.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                    child: Text(
+                      "ATAU",
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.7),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      color: Colors.white.withValues(alpha: 0.3),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Consumer<AuthProvider>(
+                builder: (context, authProvider, child) {
+                  return SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.login, color: Colors.white),
+                      label: const Text(
+                        'Masuk dengan Google',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.7)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed:
+                          authProvider.isLoading ? null : onLoginWithGoogle,
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 30),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Belum punya akun? ',
+                    style: AppTextStyles.bodyText2.copyWith(
+                      color: Colors.white,
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const RegisterPage(),
+                        ),
+                      );
+                    },
+                    child: Text(
+                      'Daftar dulu, yuk!',
+                      style: AppTextStyles.bodyText2.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        decoration: TextDecoration.underline,
+                        decorationColor: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

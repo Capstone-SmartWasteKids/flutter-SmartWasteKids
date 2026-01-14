@@ -1,13 +1,28 @@
-import 'package:smartwaste/models/achievement_model.dart';
-import 'package:smartwaste/models/user_achievement_model.dart';
+// lib/service/achievement_service.dart
 
-abstract class AchievementService {
-  /// Mengambil semua penghargaan yang tersedia.
-  Future<List<Achievement>> getAchievements();
+import 'package:smartwaste/core/network/api_service.dart';
 
-  /// Mengambil penghargaan yang telah diraih user.
-  Future<List<UserAchievementWithDetails>> getUserAchievements(String userId);
+/// Service untuk menangani data pencapaian (achievement).
+class AchievementService {
+  final ApiService _apiService;
 
-  /// Membuka penghargaan baru untuk user.
-  Future<bool> unlockAchievement({required String userId, required int achievementId});
+  AchievementService(this._apiService);
+
+  /// Mengambil daftar semua pencapaian yang tersedia.
+  Future<Map<String, dynamic>> getAchievements() async {
+    return _apiService.getAchievements();
+  }
+
+  /// Mengambil daftar pencapaian yang telah diraih pengguna.
+  Future<Map<String, dynamic>> getUserAchievements({required String token}) async {
+    return _apiService.getUserAchievements(token: token);
+  }
+
+  /// Membuka (unlock) pencapaian tertentu untuk pengguna.
+  Future<Map<String, dynamic>> unlockAchievement({
+    required String token,
+    required int achievementId,
+  }) async {
+    return _apiService.unlockAchievement(token: token, achievementId: achievementId);
+  }
 }

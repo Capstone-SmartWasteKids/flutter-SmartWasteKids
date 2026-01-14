@@ -1,100 +1,94 @@
+// lib/providers/user_provider.dart
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:smartwaste/core/network/api_service.dart';
-import 'auth_provider.dart';
+import 'package:smartwaste/models/models.dart';
+import 'package:smartwaste/service/api.dart';
 
-class UserProvider extends ChangeNotifier {
-  final ApiService _apiService = ApiService();
+import 'package:smartwaste/providers/auth_provider.dart';
 
-  bool _isLoading = false;
-  String _errorMessage = '';
+class UserProvider with ChangeNotifier {
+  User? _profile;
+  List<UserActivity> _activities = [];
+  bool _isLoadingProfile = false;
+  bool _isLoadingActivities = false;
+  String? _errorMessage;
 
-  bool get isLoading => _isLoading;
-  String get errorMessage => _errorMessage;
+  // Getters
+  User? get profile => _profile;
+  List<UserActivity> get activities => _activities;
+  bool get isLoadingProfile => _isLoadingProfile;
+  bool get isLoadingActivities => _isLoadingActivities;
+  String? get errorMessage => _errorMessage;
 
-  /// Memperbarui profil pengguna (nama, email).
-  Future<bool> updateProfile({
-    required BuildContext context,
-    required String namaLengkap,
-    required String email,
-  }) async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    if (authProvider.user == null) return false;
-
-    _setLoadingState();
-    try {
-      final token = authProvider.token; // <-- gunakan getter token
-      if (token == null) {
-        _errorMessage = 'Token tidak ditemukan';
-        return false;
-      }
-
-      final response = await _apiService.updateUserProfile(
-        userId: authProvider.user!.idUsers.toString(),
-        token: token,
-        userData: {'nama_lengkap': namaLengkap, 'email': email},
-      );
-
-      if (response['success']) {
-        // Perbarui data pengguna di AuthProvider langsung
-        final updatedUser = authProvider.user!.copyWith(
-          namaLengkap: namaLengkap,
-          email: email,
-        );
-        authProvider.setUser(updatedUser); // <-- gunakan method baru setUser
-        return true;
-      } else {
-        _errorMessage = response['message'] ?? 'Gagal memperbarui profil';
-        return false;
-      }
-    } catch (e) {
-      _errorMessage = 'Terjadi kesalahan: $e';
-      return false;
-    } finally {
-      _setLoadingState(false);
-    }
-  }
-
-  /// Mengubah password pengguna.
-  Future<bool> changePassword({
-    required BuildContext context,
-    required String currentPassword,
-    required String newPassword,
-  }) async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    if (authProvider.user == null) return false;
-
-    _setLoadingState();
-    try {
-      final token = authProvider.token; // <-- gunakan getter token
-      if (token == null) {
-        _errorMessage = 'Token tidak ditemukan';
-        return false;
-      }
-
-      final response = await _apiService.changePassword(
-        userId: authProvider.user!.idUsers.toString(),
-        token: token,
-        currentPassword: currentPassword,
-        newPassword: newPassword,
-      );
-
-      if (response['success']) {
-        return true;
-      } else {
-        _errorMessage = response['message'] ?? 'Gagal mengubah password';
-        return false;
-      }
-    } catch (e) {
-      _errorMessage = 'Terjadi kesalahan: $e';
-      return false;
-    } finally {
-      _setLoadingState(false);
-    }
-  }
-
-  void _setLoadingState([bool loading = true]) {
-    _isLoading = loading;
+  void _setError(String? message) {
+    _errorMessage = message;
     notifyListeners();
+  }
+
+  Future<void> fetchProfile(BuildContext context) async {
+    final token = Provider.of<AuthProvider>(context, listen: false).token;
+    if (token == null) return;
+
+    _isLoadingProfile = true;
+    notifyListeners();
+
+    try {
+      final response = await Api.userService.getProfile(token: token);
+      if (response['success']) {
+        _profile = User.fromJson(response['data']);
+      } else {
+        _setError(response['message']);
+      }
+    } catch (e) {
+      _setError('Gagal memuat profil: $e');
+    } finally {
+      _isLoadingProfile = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> updateProfile(BuildContext context,
+      {required Map<String, dynamic> userData}) async {
+    final token = Provider.of<AuthProvider>(context, listen: false).token;
+    if (token == null) return;
+
+    _setError(null);
+    try {
+      final response =
+          await Api.userService.updateProfile(token: token, userData: userData);
+      if (response['success']) {
+        // Refresh data profil setelah update
+        await fetchProfile(context);
+      } else {
+        _setError(response['message']);
+      }
+    } catch (e) {
+      _setError('Gagal memperbarui profil: $e');
+    }
+  }
+
+  Future<void> fetchActivities(BuildContext context) async {
+    final token = Provider.of<AuthProvider>(context, listen: false).token;
+    if (token == null) return;
+
+    _isLoadingActivities = true;
+    notifyListeners();
+
+    try {
+      final response = await Api.userService.getActivities(token: token);
+      if (response['success']) {
+        _activities = (response['data'] as List)
+            .map((json) => UserActivity.fromJson(json))
+            .toList();
+      } else {
+        _setError(response['message']);
+      }
+    } catch (e) {
+      _setError('Gagal memuat aktivitas: $e');
+    } finally {
+      _isLoadingActivities = false;
+      notifyListeners();
+    }
   }
 }

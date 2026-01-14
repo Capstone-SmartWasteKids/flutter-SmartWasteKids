@@ -1,133 +1,57 @@
-import 'package:flutter/material.dart';
-import 'package:smartwaste/constants/app_constants.dart';
-import 'package:smartwaste/models/education_model.dart';
+// lib/pages/education/education_detail_page.dart
 
-/// Halaman detail untuk menampilkan informasi lengkap dari satu konten edukasi.
+import 'package:flutter/material.dart';
+import 'package:smartwaste/models/models.dart';
+import 'package:smartwaste/theme/app_theme.dart';
+// Jika konten adalah HTML, Anda perlu menambahkan flutter_html ke pubspec.yaml
+// import 'package:flutter_html/flutter_html.dart';
+
 class EducationDetailPage extends StatelessWidget {
   final EducationContent content;
 
-  const EducationDetailPage({
-    super.key,
-    required this.content,
-  });
+  const EducationDetailPage({Key? key, required this.content}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.primaryGreen, AppColors.secondaryGreen],
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header dengan tombol kembali
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
-                        Icons.arrow_back,
-                        color: AppColors.white,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      "Detail Edukasi",
-                      style: AppTextStyles.heading2.copyWith(
-                        color: AppColors.white,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 30),
-
-                // Konten Utama
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20.0),
-                  decoration: BoxDecoration(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.circular(20.0),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.2),
-                        blurRadius: 10,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Gambar
-                      if (content.gambar != null)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12.0),
-                          child: Image.network(
-                            content.gambar!,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                height: 200,
-                                color: AppColors.grey.withValues(alpha: 0.2),
-                                child: const Center(
-                                  child: Icon(
-                                    Icons.broken_image,
-                                    color: AppColors.grey,
-                                    size: 50,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      const SizedBox(height: 20.0),
-
-                      // Judul
-                      Text(
-                        content.judulEdukasi,
-                        style: AppTextStyles.heading2.copyWith(
-                          color: AppColors.primaryGreen,
-                        ),
-                      ),
-                      const SizedBox(height: 16.0),
-
-                      // Deskripsi
-                      Text(
-                        content.deskripsiEdukasi ?? 'Tidak ada deskripsi.',
-                        style: AppTextStyles.body1.copyWith(
-                          color: Colors.black87,
-                          height: 1.6, // Spasi antar baris
-                        ),
-                      ),
-                      const SizedBox(height: 30.0),
-
-                      // Footer (Opsional)
-                      Center(
-                        child: Text(
-                          "Mari jaga bumi kita bersama-sama! 🌍",
-                          style: AppTextStyles.body2.copyWith(
-                            color: AppColors.grey,
-                            fontStyle: FontStyle.italic,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+      appBar: AppBar(
+        title: Text(content.title),
+        backgroundColor: AppColors.primary,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (content.imageUrl != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(content.imageUrl!),
+              ),
+              const SizedBox(height: 16),
+            ],
+            Text(
+              content.title,
+              style: AppTextStyles.headline1.copyWith(fontSize: 24),
             ),
-          ),
+            const SizedBox(height: 8),
+            Text(
+              'Kategori: ${content.category}',
+              style: AppTextStyles.bodyText2,
+            ),
+            const Divider(height: 32),
+            // Jika konten adalah teks biasa
+            Text(content.content, style: AppTextStyles.bodyText1),
+
+            // Jika konten adalah HTML, gunakan widget ini dan uncomment import di atas
+            // Html(
+            //   data: content.content,
+            //   style: {
+            //     "body": Style(fontSize: FontSize(16.0)),
+            //     "h1": Style(fontSize: FontSize(24.0)),
+            //   },
+            // ),
+          ],
         ),
       ),
     );

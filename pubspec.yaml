@@ -29,8 +29,8 @@ dependencies:
   get_it: ^7.6.0
   firebase_core: ^2.15.1
   firebase_auth: ^4.7.3
-
-
+  flutter_tts: ^3.8.3
+  
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -55,6 +55,7 @@ flutter:
     - assets/animations/
     - assets/models/
     - assets/images/
+    - assets/images/default_profile.png
 
   # fonts:
   #   - family: Poppins
