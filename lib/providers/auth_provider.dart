@@ -93,62 +93,87 @@ class AuthProvider with ChangeNotifier {
     _setError(null);
 
     try {
+      print('AuthProvider: Starting Google sign-in process...');
+
+      // Step 1: Check if Google Sign-In is available
+      final bool isAvailable = await _googleSignIn.isSignedIn();
+      print('AuthProvider: Google Sign-In available: $isAvailable');
+
+      // Step 2: Sign in with Google
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       if (googleUser == null) {
         print('AuthProvider: Google sign-in was cancelled by user.');
-        _setLoading(false);
+        _setError('Login Google dibatalkan oleh pengguna');
         return false;
       }
 
+      print('AuthProvider: Google user signed in: ${googleUser.email}');
+
+      // Step 3: Get authentication tokens
       final GoogleSignInAuthentication googleAuth =
           await googleUser.authentication;
+      print('AuthProvider: Got authentication tokens');
+
+      // Step 4: Create Firebase credential
       final firebase_auth.AuthCredential credential =
           firebase_auth.GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
 
+      // Step 5: Sign in to Firebase
       final firebase_auth.UserCredential userCredential =
           await _auth.signInWithCredential(credential);
       final firebase_auth.User? firebaseUser = userCredential.user;
 
-      if (firebaseUser != null) {
-        final response = await Api.authService.loginWithGoogle(
-          email: firebaseUser.email!,
-          googleId: firebaseUser.uid,
-          namaLengkap: firebaseUser.displayName ?? 'Pengguna Google',
-        );
+      if (firebaseUser == null) {
+        print('AuthProvider: Firebase user is null');
+        _setError('Gagal mendapatkan data pengguna dari Google');
+        return false;
+      }
 
-        if (response['success']) {
-          final loginResponse = LoginResponse.fromJson(response['data']);
-          if (loginResponse.user != null && loginResponse.token != null) {
-            _user = loginResponse.user;
-            _token = loginResponse.token;
-            print(
-                'AuthProvider: Google sign-in successful. User: ${_user?.username}');
-            notifyListeners();
+      print('AuthProvider: Firebase user authenticated: ${firebaseUser.email}');
 
-            // --- PERBAIKAN: Panggil callback jika ada ---
-            if (onSuccess != null) {
-              onSuccess();
-            }
-            return true;
-          } else {
-            _setError(
-                'Login Google berhasil tetapi data dari server tidak lengkap.');
-            await _auth.signOut();
-            return false;
+      // Step 6: Send data to backend
+      print('AuthProvider: Sending login request to backend...');
+      final response = await Api.authService.loginWithGoogle(
+        email: firebaseUser.email!,
+        googleId: firebaseUser.uid,
+        namaLengkap: firebaseUser.displayName ?? 'Pengguna Google',
+      );
+
+      print('AuthProvider: Backend response: ${response['success']}');
+
+      if (response['success']) {
+        final loginResponse = LoginResponse.fromJson(response['data']);
+        if (loginResponse.user != null && loginResponse.token != null) {
+          _user = loginResponse.user;
+          _token = loginResponse.token;
+          print(
+              'AuthProvider: Google sign-in successful. User: ${_user?.username}');
+          notifyListeners();
+
+          // --- PERBAIKAN: Panggil callback jika ada ---
+          if (onSuccess != null) {
+            onSuccess();
           }
+          return true;
         } else {
-          await _auth.signOut();
-          await _googleSignIn.signOut();
+          print('AuthProvider: Login response missing user or token data');
           _setError(
-              response['message'] ?? 'Gagal login dengan Google di server');
+              'Login Google berhasil tetapi data dari server tidak lengkap.');
+          await _auth.signOut();
           return false;
         }
+      } else {
+        print('AuthProvider: Backend login failed: ${response['message']}');
+        await _auth.signOut();
+        await _googleSignIn.signOut();
+        _setError(response['message'] ?? 'Gagal login dengan Google di server');
+        return false;
       }
-      return false;
     } catch (e) {
+      print('AuthProvider: Exception during Google sign-in: $e');
       _setError('Terjadi kesalahan saat login dengan Google: $e');
       return false;
     } finally {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:smartwaste/providers/achievement_provider.dart';
 import 'package:smartwaste/providers/auth_provider.dart';
+import 'package:smartwaste/providers/chatbot_provider.dart';
 import 'package:smartwaste/providers/education_provider.dart';
 import 'package:smartwaste/providers/leaderboard_provider.dart';
 import 'package:smartwaste/providers/prediction_provider.dart';
@@ -28,6 +29,7 @@ class AppProviders extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => EducationProvider()),
         ChangeNotifierProvider(create: (_) => LeaderboardProvider()),
         ChangeNotifierProvider(create: (_) => PredictionProvider()),
+        ChangeNotifierProvider(create: (_) => ChatbotProvider()),
       ],
       child: child,
     );

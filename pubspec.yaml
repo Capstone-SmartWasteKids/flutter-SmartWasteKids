@@ -30,7 +30,7 @@ dependencies:
   firebase_core: ^2.15.1
   firebase_auth: ^4.7.3
   flutter_tts: ^3.8.3
-  speech_to_text: ^6.6.0
+  speech_to_text: ^7.0.0
 
 
 

@@ -8,7 +8,7 @@ class ApiConstants {
   /// =======================
   // Emulator Android → 10.0.2.2
   // Device fisik → IP LAN / domain
-  static const String baseUrl = 'http://10.137.62.109:5001';
+  static const String baseUrl = 'http://10.137.104.174:5001';
 
   /// =======================
   /// AUTH
@@ -43,7 +43,8 @@ class ApiConstants {
   /// =======================
   static const String getAchievements = '$baseUrl/api/achievements';
   static const String getUserAchievements = '$baseUrl/api/user-achievements';
-  static const String unlockAchievement = '$baseUrl/api/user-achievements/unlock';
+  static const String unlockAchievement =
+      '$baseUrl/api/user-achievements/unlock';
 
   /// =======================
   /// BIN

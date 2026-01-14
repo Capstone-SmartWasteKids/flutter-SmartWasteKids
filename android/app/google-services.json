@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "834479507714-tb7p6d50p3a3kdqbheis7i3tleeej36i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.smartwaste_kids",
+            "certificate_hash": "3ebb6eaf8445c535c0b88c2781803af19434e4b9"
+          }
+        },
+        {
           "client_id": "834479507714-a0qr20vq8jjjtgq3n9n1pi9ir3k95ha0.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -29,6 +37,13 @@
             {
               "client_id": "834479507714-a0qr20vq8jjjtgq3n9n1pi9ir3k95ha0.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "834479507714-o3nbhb55onau5bjrv82gpl2o31dkobs9.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.smartwasteKids"
+              }
             }
           ]
         }
