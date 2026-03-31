@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:lottie/lottie.dart';
-import 'profile_edit.dart';
-import '../auth/login.dart';
+import 'package:smartwaste/constants/app_constants.dart';
+import 'package:smartwaste/pages/profile/profile_edit_page.dart';
+import 'package:smartwaste/pages/auth/login_page.dart';
+import 'package:smartwaste/providers/auth_provider.dart';
+import 'package:smartwaste/providers/activity_provider.dart'; // Ganti UserProvider
+import 'package:smartwaste/models/user_activity_model.dart';
+import 'package:smartwaste/widgets/custom_button.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -11,445 +17,288 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  // Profile data yang akan diperbarui
-  String name = "Husain Mulyansyah";
-  String email = "husainmulyansyah@gmail.com";
-  String level = "Pemula";
-  String joinDate = "Januari 2023";
-  int profileCompletion = 75; // in percentage
-  int totalPoints = 1250;
-  List<String> badges = ["Pemula", "Pecinta Lingkungan", "Detektor Sampah"];
-  String selectedAvatar = "🐱"; // Avatar yang dipilih
+  @override
+  void initState() {
+    super.initState();
+    // Load user activities when the page is initialized
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final userId = Provider.of<AuthProvider>(context, listen: false)
+          .user
+          ?.idUsers
+          .toString();
+      if (userId != null) {
+        // Gunakan ActivityProvider untuk mengambil aktivitas
+        Provider.of<ActivityProvider>(context, listen: false)
+            .fetchUserActivities(context);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final user = Provider.of<AuthProvider>(context).user;
+    final activityProvider = Provider.of<ActivityProvider>(context);
+    final userActivities = activityProvider.userActivities;
+
+    // PERBAIKAN: Statistik disesuaikan dengan data baru
+    final totalActivities = userActivities.length;
+
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: const Text(
-          "Karakter Saya",
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 24,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: const Color(0xFF1B5E20),
-        elevation: 0,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(0)),
-        ),
-      ),
       body: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              const Color.fromARGB(255, 255, 255, 255),
-              const Color.fromARGB(255, 217, 255, 219),
-            ],
+            colors: [AppColors.primaryGreen, AppColors.secondaryGreen],
           ),
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              // Profile Header Section
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.9),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 10,
-                      spreadRadius: 2,
-                      offset: const Offset(0, 5),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              children: [
+                // Header
+                Row(
+                  children: [
+                    Text(
+                      "Profil Saya",
+                      style: AppTextStyles.heading2.copyWith(
+                        color: AppColors.white,
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const ProfileEditPage()),
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.edit,
+                        color: AppColors.white,
+                        size: 24,
+                      ),
                     ),
                   ],
                 ),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 10),
+                const SizedBox(height: 30),
 
-                    // Profile Avatar with Badge
-                    Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        CircleAvatar(
-                          radius: 60,
-                          backgroundColor: Colors.white,
-                          child: Text(
-                            selectedAvatar,
-                            style: const TextStyle(fontSize: 60),
-                          ),
+                // Profile Card
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.white.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.2),
+                        blurRadius: 10,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      // Avatar
+                      Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryGreen.withValues(alpha: 0.2),
+                          shape: BoxShape.circle,
                         ),
-                        Positioned(
-                          bottom: 5,
-                          right: 5,
-                          child: Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF1B5E20),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
-                            ),
-                            child: const Icon(
-                              Icons.star,
-                              color: Colors.white,
-                              size: 18,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    // User Info
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF1B5E20),
+                        // PERBAIKAN: Tampilkan foto profil jika ada
+                        child: user?.fotoProfile != null
+                            ? ClipOval(
+                                child: Image.network(
+                                  user!.fotoProfile!,
+                                  width: 100,
+                                  height: 100,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Icon(Icons.person,
+                                        color: AppColors.primaryGreen,
+                                        size: 50);
+                                  },
+                                ),
+                              )
+                            : Icon(
+                                Icons.person,
+                                color: AppColors.primaryGreen,
+                                size: 50,
+                              ),
                       ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      email,
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.grey.shade600,
+                      const SizedBox(height: 15),
+                      // Name
+                      Text(
+                        user?.namaLengkap ?? "User",
+                        style: AppTextStyles.heading2,
                       ),
-                    ),
-                    const SizedBox(height: 5),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1B5E20).withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        level,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF1B5E20),
+                      const SizedBox(height: 5),
+                      // Email
+                      Text(
+                        user?.email ?? "",
+                        style: AppTextStyles.body2.copyWith(
+                          color: AppColors.grey,
                         ),
                       ),
-                    ),
-
-                    const SizedBox(height: 15),
-                    // Character Animation
-                    Container(
-                      height: 120,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.8),
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: Lottie.asset(
-                        'assets/animations/waving-hand.json',
-                        fit: BoxFit.contain,
-                        repeat: true,
-                      ),
-                    ),
-                    // Profile Completion Bar
-                    Container(
-                      width: double.infinity,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      const SizedBox(height: 15),
+                      // Level and Role
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                "Profil Lengkap",
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.grey.shade700,
-                                ),
-                              ),
-                              Text(
-                                "$profileCompletion%",
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1B5E20),
-                                ),
-                              ),
-                            ],
+                          _buildStatCard(
+                            title: "Level",
+                            value: user?.getLevelName() ??
+                                "Pemula", // Gunakan helper method
+                            icon: Icons.star,
                           ),
-                          const SizedBox(height: 5),
-                          Container(
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: FractionallySizedBox(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: profileCompletion / 100,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF1B5E20),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
+                          _buildStatCard(
+                            title: "Peran",
+                            value: user?.role ?? "users", // Tampilkan role
+                            icon: Icons.admin_panel_settings,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 30),
+
+                // Statistics Card
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.white.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.2),
+                        blurRadius: 10,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Statistik",
+                        style: AppTextStyles.heading3,
+                      ),
+                      const SizedBox(height: 20),
+                      // PERBAIKAN: Statistik disederhanakan
+                      _buildStatRow(
+                        title: "Total Aktivitas",
+                        value: "$totalActivities",
+                        icon: Icons.history,
+                        color: AppColors.primaryGreen,
+                      ),
+                      const SizedBox(height: 15),
+                      _buildStatRow(
+                        title: "Level Saat Ini",
+                        value: "Lv. ${user?.currentLevel ?? 1}",
+                        icon: Icons.emoji_events,
+                        color: AppColors.accentYellow,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 30),
+
+                // Recent Activities
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.white.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.2),
+                        blurRadius: 10,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            "Aktivitas Terkini",
+                            style: AppTextStyles.heading3,
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: () {
+                              // TODO: Navigate to all activities
+                            },
+                            child: Text(
+                              "Lihat Semua",
+                              style: AppTextStyles.body2.copyWith(
+                                color: AppColors.primaryGreen,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Stats Cards
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildStatCard(
-                      "Poin",
-                      "$totalPoints",
-                      Icons.star,
-                      Colors.amber.shade100,
-                      Colors.amber.shade800,
-                    ),
-                  ),
-                  const SizedBox(width: 15),
-                  Expanded(
-                    child: _buildStatCard(
-                      "Bergabung",
-                      joinDate,
-                      Icons.calendar_today,
-                      Colors.blue.shade100,
-                      Colors.blue.shade800,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 20),
-
-              // Badges Section
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.9),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 10,
-                      spreadRadius: 2,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: const Color.fromARGB(
-                              255,
-                              251,
-                              255,
-                              0,
-                            ).withOpacity(0.2),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.emoji_events,
-                            color: Color(0xFF1B5E20),
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        const Text(
-                          "Lencana Saya",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF1B5E20),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 15),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: badges.map((badge) {
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1B5E20).withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            badge,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1B5E20),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Action Buttons
-              _buildActionButton(
-                context,
-                "Edit Profile",
-                Icons.edit,
-                Colors.yellow.shade700,
-
-                () async {
-                  // Navigasi ke halaman edit dan tunggu hasilnya
-                  final result = await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ProfileEditPage(
-                        currentName: name,
-                        currentEmail: email,
-                        currentAvatar: selectedAvatar,
-                      ),
-                    ),
-                  );
-
-                  // Jika ada hasil dari halaman edit, perbarui data
-                  if (result != null) {
-                    setState(() {
-                      name = result['name'] ?? name;
-                      email = result['email'] ?? email;
-                      selectedAvatar = result['avatar'] ?? selectedAvatar;
-                    });
-                  }
-                },
-              ),
-
-              const SizedBox(height: 15),
-
-              _buildActionButton(
-                context,
-                "Logout",
-                Icons.logout,
-                Colors.red,
-                () {
-                  _showLogoutDialog(context);
-                },
-              ),
-
-              const SizedBox(height: 120),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatCard(
-    String title,
-    String value,
-    IconData icon,
-    Color bgColor,
-    Color textColor,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: bgColor.withOpacity(0.8), width: 2),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: textColor, size: 30),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: textColor,
-            ),
-          ),
-          Text(
-            title,
-            style: TextStyle(fontSize: 14, color: textColor.withOpacity(0.8)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActionButton(
-    BuildContext context,
-    String title,
-    IconData icon,
-    Color color,
-    VoidCallback onTap,
-  ) {
-    return Container(
-      width: double.infinity,
-      height: 50,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [color, color.withOpacity(0.8)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(25),
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(25),
-          onTap: onTap,
-          child: Center(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: Colors.white, size: 24),
-                const SizedBox(width: 10),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                      const SizedBox(height: 15),
+                      activityProvider.isLoading
+                          ? const Center(child: CircularProgressIndicator())
+                          : userActivities.isEmpty
+                              ? Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(20),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        AppColors.grey.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(15),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        Icons.history,
+                                        color: AppColors.grey,
+                                        size: 40,
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        "Belum ada aktivitas",
+                                        style: AppTextStyles.body2.copyWith(
+                                          color: AppColors.grey,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : Column(
+                                  // PERBAIKAN: Gunakan model baru
+                                  children:
+                                      userActivities.take(3).map((activity) {
+                                    return _buildActivityItem(activity);
+                                  }).toList(),
+                                ),
+                    ],
                   ),
                 ),
+                const SizedBox(height: 30),
+
+                // Logout Button
+                CustomButton(
+                  text: "Keluar",
+                  onPressed: () {
+                    _showLogoutDialog();
+                  },
+                  backgroundColor: AppColors.error,
+                ),
+                const SizedBox(height: 20),
               ],
             ),
           ),
@@ -458,58 +307,207 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  void _showLogoutDialog(BuildContext context) {
+  Widget _buildStatCard({
+    required String title,
+    required String value,
+    required IconData icon,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: AppColors.primaryGreen.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            icon,
+            color: AppColors.primaryGreen,
+            size: 30,
+          ),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            style: AppTextStyles.heading3.copyWith(
+              color: AppColors.primaryGreen,
+            ),
+          ),
+          Text(
+            title,
+            style: AppTextStyles.body2.copyWith(
+              color: AppColors.primaryGreen.withValues(alpha: 0.8),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatRow({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.2),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            icon,
+            color: color,
+            size: 20,
+          ),
+        ),
+        const SizedBox(width: 15),
+        Expanded(
+          child: Text(
+            title,
+            style: AppTextStyles.body2,
+          ),
+        ),
+        Text(
+          value,
+          style: AppTextStyles.body2.copyWith(
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // PERBAIKAN: Perbarui untuk menggunakan model UserActivityWithDetails
+  Widget _buildActivityItem(UserActivityWithDetails activity) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: AppColors.grey.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.primaryGreen.withValues(alpha: 0.7),
+              shape: BoxShape.circle,
+            ),
+            // PERBAIKAN: Tampilkan gambar sampah jika ada
+            child: activity.gambarSampah != null
+                ? ClipOval(
+                    child: Image.network(
+                      activity.gambarSampah!,
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Icon(Icons.delete,
+                            color: AppColors.white, size: 20);
+                      },
+                    ),
+                  )
+                : Icon(Icons.delete, color: AppColors.white, size: 20),
+          ),
+          const SizedBox(width: 15),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  activity.namaSampah, // PERBAIKAN: Gunakan field baru
+                  style: AppTextStyles.body2.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  activity.jenisSampah, // PERBAIKAN: Gunakan field baru
+                  style: AppTextStyles.body2.copyWith(
+                    color: AppColors.grey,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            _formatDate(
+                activity.waktuAktivitas), // PERBAIKAN: Gunakan field baru
+            style: AppTextStyles.body2.copyWith(
+              color: AppColors.grey,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final difference = now.difference(date);
+
+    if (difference.inDays > 0) {
+      return "${difference.inDays} hari lalu";
+    } else if (difference.inHours > 0) {
+      return "${difference.inHours} jam lalu";
+    } else if (difference.inMinutes > 0) {
+      return "${difference.inMinutes} menit lalu";
+    } else {
+      return "Baru saja";
+    }
+  }
+
+  void _showLogoutDialog() {
     showDialog(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text(
-            "Konfirmasi Logout",
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF1B5E20),
-            ),
-          ),
-          content: const Text(
-            "Apakah kamu yakin ingin logout?",
-            style: TextStyle(fontSize: 16),
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text(
-                "Tidak",
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontWeight: FontWeight.bold,
-                ),
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: Text(
+          "Keluar",
+          style: AppTextStyles.heading3,
+        ),
+        content: Text(
+          "Apakah Anda yakin ingin keluar dari akun?",
+          style: AppTextStyles.body2,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              "Batal",
+              style: AppTextStyles.body2.copyWith(
+                color: AppColors.grey,
               ),
             ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Close dialog
-                // Navigate to login page
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (context) => const LoginPage()),
-                );
-              },
-              child: const Text(
-                "Ya",
-                style: TextStyle(
-                  color: Color(0xFF1B5E20),
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+          ),
+          CustomButton(
+            text: "Keluar",
+            onPressed: () {
+              Navigator.pop(context);
+              Provider.of<AuthProvider>(context, listen: false).logout();
+              // Arahkan ke login setelah logout
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const LoginPage()),
+                (route) => false,
+              );
+            },
+            backgroundColor: AppColors.error,
+            width: 100,
+            height: 40,
+          ),
+        ],
+      ),
     );
   }
 }

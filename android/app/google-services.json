@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "834479507714",
+    "project_id": "smartwastekids-d069a",
+    "storage_bucket": "smartwastekids-d069a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:834479507714:android:c47c260787cae9440eda1b",
+        "android_client_info": {
+          "package_name": "com.example.smartwaste_kids"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "834479507714-a0qr20vq8jjjtgq3n9n1pi9ir3k95ha0.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCnuaL6_lkyI96VeYSbgylMxSTgx6kfXd0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "834479507714-a0qr20vq8jjjtgq3n9n1pi9ir3k95ha0.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

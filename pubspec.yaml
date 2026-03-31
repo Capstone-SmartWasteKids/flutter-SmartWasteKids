@@ -1,10 +1,10 @@
-name: smartwaste_kids
-description: "A new Flutter project."
+name: smartwaste
+description: A Flutter application for waste detection and education.
 publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.9.2
+  sdk: '>=2.18.0 <3.0.0'
 
 dependencies:
   flutter:
@@ -16,11 +16,20 @@ dependencies:
   lottie: ^2.3.0
   cupertino_icons: ^1.0.8
   http: ^1.2.0
-  google_sign_in: ^6.1.0
+  # google_sign_in: ^6.1.0
   camera: ^0.10.5+2
   path: ^1.9.0
   permission_handler: ^11.0.1
   shared_preferences: ^2.2.2
+  image: ^4.0.17
+  provider: ^6.0.5
+  onnxruntime: ^1.3.0 
+  # http: ^1.1.0
+  google_sign_in: ^6.1.4
+  get_it: ^7.6.0
+  firebase_core: ^2.15.1
+  firebase_auth: ^4.7.3
+
 
 dev_dependencies:
   flutter_test:
@@ -29,16 +38,27 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # assets:
+  #   - assets/animations/ecology.json
+  #   - assets/animations/RatingStar C.json
+  #   - assets/animations/Scan Matrix.json
+  #   - assets/animations/Success.json
+  #   - assets/images/image.png
+  #   - assets/animations/character.json
+  #   - assets/animations/waving-hand.json
+  #   - assets/animations/Learning.json
+  #   - assets/animations/regist.json
+  #   - assets/animations/forget-robot.json
+  #   - assets/animations/Scanning.json
+  #   - assets/animations/Happy-Star.json
   assets:
-    - assets/animations/ecology.json
-    - assets/animations/RatingStar C.json
-    - assets/animations/Scan Matrix.json
-    - assets/animations/Success.json
-    - assets/images/image.png
-    - assets/animations/character.json
-    - assets/animations/waving-hand.json
-    - assets/animations/Learning.json
-    - assets/animations/regist.json
-    - assets/animations/forget-robot.json
-    - assets/animations/Scanning.json
-    - assets/animations/Happy-Star.json
+    - assets/animations/
+    - assets/models/
+    - assets/images/
+
+  # fonts:
+  #   - family: Poppins
+  #     fonts:
+  #       - asset: assets/fonts/Poppins-Regular.ttf
+  #       - asset: assets/fonts/Poppins-Bold.ttf
+  #         weight: 700
